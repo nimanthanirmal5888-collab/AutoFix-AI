@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080c15">
+  <title>Repair Shop Locator | AutoFix AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    .locator-page{width:min(1240px,90%);margin:54px auto 90px}.locator-heading{margin-bottom:26px}.locator-kicker{color:#ff9b58;font-size:12px;font-weight:750;letter-spacing:2px}.locator-heading h1{font-size:clamp(30px,4vw,44px);margin:8px 0}.locator-heading p{color:#aeb8c8;max-width:720px}
+    .locator-panel{padding:24px;border:1px solid rgba(220,235,255,.14);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:0 18px 55px rgba(0,0,0,.22);backdrop-filter:blur(18px)}
+    .locator-controls{display:grid;grid-template-columns:minmax(180px,1fr) auto auto;gap:12px;align-items:end}.locator-field label{display:block;color:#dce6f4;font-size:13px;margin-bottom:8px}.locator-field input,.locator-field select{width:100%;min-height:48px;padding:0 14px;border:1px solid rgba(220,235,255,.2);border-radius:12px;background:rgba(7,13,23,.72);color:#f4f7fc;outline:none}.locator-field input:focus,.locator-field select:focus{border-color:#75aee9;box-shadow:0 0 0 3px rgba(93,158,226,.14)}.locator-btn{min-height:48px;padding:0 19px;border:1px solid rgba(255,255,255,.17);border-radius:12px;color:#f7f9fd;background:linear-gradient(135deg,#e87532,#b94e1c);font-weight:700;cursor:pointer}.locator-btn.secondary{background:rgba(83,130,185,.2);border-color:rgba(139,190,245,.28)}.locator-btn:disabled{opacity:.55;cursor:wait}.locator-status{min-height:25px;margin:15px 2px 4px;color:#aebed2;font-size:13px}.locator-layout{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.35fr);gap:18px;margin-top:18px}.locator-results{max-height:590px;overflow:auto;padding-right:4px}.locator-results-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;color:#edf3fc}.locator-count{color:#9cabc0;font-size:12px}.shop-card{padding:16px;margin-bottom:11px;border:1px solid rgba(220,235,255,.12);border-radius:15px;background:rgba(10,18,30,.64)}.shop-card h3{font-size:16px;color:#f3f7ff;margin-bottom:4px}.shop-type{color:#ffad78;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}.shop-meta{margin-top:8px;color:#aebbd0;font-size:13px;overflow-wrap:anywhere}.shop-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}.shop-actions a{color:#b9d9ff;text-decoration:none;font-size:12px;font-weight:700}.shop-actions a:hover{color:#fff}.locator-map-panel{padding:8px;min-height:480px}.locator-map{height:100%;min-height:480px;border-radius:15px;background:#121d2c;z-index:1}.locator-empty{padding:30px 16px;text-align:center;color:#9eacc0;border:1px dashed rgba(220,235,255,.16);border-radius:14px;font-size:13px}.locator-note{margin-top:14px;color:#8392a8;font-size:11px;line-height:1.6}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#172437;color:#f5f7fb}.leaflet-popup-content{font-size:13px}
+    @media(max-width:820px){.locator-layout{grid-template-columns:1fr}.locator-results{max-height:none;order:2}.locator-map-panel{order:1}.locator-controls{grid-template-columns:1fr 1fr}.locator-field:first-child{grid-column:1/-1}.locator-btn{width:100%}}
+    @media(max-width:480px){.locator-page{width:92%;margin-top:34px}.locator-panel{padding:16px}.locator-controls{grid-template-columns:1fr}.locator-field:first-child{grid-column:auto}.locator-map,.locator-map-panel{min-height:360px}.locator-map{min-height:360px}}
+  
+/* AutoFix AI visual refinement */
+
+/* Repair locator: clearer search hierarchy and map/results dashboard */
+body { background:
+    radial-gradient(ellipse at 8% 5%,rgba(38,119,196,.2),transparent 42%),
+    radial-gradient(ellipse at 95% 8%,rgba(255,132,65,.13),transparent 38%),
+    #080f1c; background-attachment:fixed; }
+.locator-page { width:min(1320px,92%);margin:42px auto 76px; }
+.locator-heading {
+    position:relative;overflow:hidden;padding:clamp(22px,3.5vw,34px);
+    border:1px solid rgba(173,205,237,.15);border-radius:24px;margin-bottom:22px;
+    background:radial-gradient(circle at 92% 18%,rgba(255,145,76,.18),transparent 32%),
+               linear-gradient(125deg,rgba(39,91,144,.3),rgba(255,255,255,.035));
+    box-shadow:inset 0 1px rgba(255,255,255,.1),0 18px 48px rgba(0,0,0,.16);
+}
+.locator-heading h1 { letter-spacing:-1.3px;margin-top:11px; }
+.locator-heading p { line-height:1.7;margin-bottom:0; }
+.locator-panel { border-color:rgba(174,205,237,.17);background:linear-gradient(145deg,rgba(33,62,94,.34),rgba(255,255,255,.035)); }
+.locator-controls { gap:14px; }
+.locator-field input,.locator-field select { min-height:51px;transition:border-color .2s ease,box-shadow .2s ease; }
+.locator-field input:focus,.locator-field select:focus { border-color:rgba(255,158,94,.75);box-shadow:0 0 0 3px rgba(255,145,76,.12); }
+.locator-btn { min-height:51px;background:linear-gradient(135deg,#ffad69,#ed6e27);box-shadow:0 8px 22px rgba(255,112,40,.16);transition:transform .2s ease,filter .2s ease; }
+.locator-btn:hover:not(:disabled) { transform:translateY(-2px);filter:brightness(1.06); }
+.locator-btn.secondary { background:rgba(73,127,185,.2);box-shadow:none; }
+.locator-status { padding:8px 2px 0;line-height:1.6; }
+.locator-layout { grid-template-columns:minmax(310px,.82fr) minmax(0,1.45fr);gap:20px; }
+.locator-map-panel { padding:10px; }
+.locator-map { min-height:530px; }
+.locator-results-title { padding:3px 2px 12px;border-bottom:1px solid rgba(255,255,255,.09); }
+.shop-card { background:linear-gradient(135deg,rgba(31,57,86,.55),rgba(7,16,29,.55));transition:transform .2s ease,border-color .2s ease; }
+.shop-card:hover { transform:translateY(-2px);border-color:rgba(255,160,103,.3); }
+.shop-card h3 { font-size:16px; }
+.locator-empty { padding:34px 18px;line-height:1.65;background:rgba(5,14,27,.2); }
+.locator-note { line-height:1.7; }
+@media(max-width:820px) {
+    .locator-page { margin-top:28px; }
+    .locator-layout { grid-template-columns:1fr; }
+    .locator-map-panel { order:1; }
+    .locator-layout > .locator-panel:first-child { order:2; }
+    .locator-map { min-height:420px; }
+}
+@media(max-width:480px) {
+    .locator-page { width:calc(100% - 26px); }
+    .locator-heading { border-radius:19px; }
+}
+
+
+/* Animated repair-locator hero illustration */
+.locator-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.95fr);align-items:center;gap:20px;min-height:285px}
+.locator-hero-copy{position:relative;z-index:2;max-width:620px}
+.locator-hero-art{position:relative;min-height:245px;display:flex;align-items:center;justify-content:center;isolation:isolate;overflow:hidden}
+.locator-garage-svg{position:relative;z-index:2;width:min(100%,510px);height:auto;overflow:visible;animation:locatorCarFloat 5s ease-in-out infinite}
+.locator-art-orbit{position:absolute;width:230px;height:230px;border:1px solid rgba(111,190,239,.22);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);animation:locatorOrbit 18s linear infinite}
+.locator-art-orbit-two{width:310px;height:190px;border-color:rgba(255,153,86,.2);transform:translate(-50%,-50%) rotate(-24deg);animation-direction:reverse}
+.locator-art-glow{position:absolute;width:65%;height:45%;left:18%;bottom:4%;background:rgba(56,151,218,.2);filter:blur(35px);border-radius:50%;z-index:0}
+.locator-art-pin{position:absolute;right:13%;top:5%;z-index:3;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;color:#ffad70;font-size:27px;background:rgba(18,43,67,.9);border:1px solid rgba(255,166,105,.55);box-shadow:0 0 25px rgba(255,139,73,.2);animation:locatorPinBob 3s ease-in-out infinite}
+.locator-art-label{position:absolute;z-index:4;font-size:9px;letter-spacing:1.4px;font-weight:800;color:#b9d4e9;padding:8px 11px;border:1px solid rgba(153,202,239,.2);border-radius:30px;background:rgba(8,19,33,.72);backdrop-filter:blur(10px)}
+.locator-art-label-top{left:2%;top:12%}.locator-art-label-top i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#65dfc0;margin-right:7px;box-shadow:0 0 9px #65dfc0}.locator-art-label-bottom{right:2%;bottom:8%;color:#ffb17a}
+@keyframes locatorCarFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes locatorOrbit{to{rotate:360deg}}
+@keyframes locatorPinBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media(max-width:820px){.locator-hero{grid-template-columns:1fr;gap:8px}.locator-hero-copy{max-width:none}.locator-hero-art{min-height:220px;margin-top:2px}.locator-garage-svg{max-width:470px}.locator-art-label-top{left:8%;top:4%}.locator-art-label-bottom{right:7%;bottom:2%}}
+@media(max-width:480px){.locator-hero{padding:20px 17px 14px}.locator-hero-art{min-height:185px;margin:0 -8px}.locator-art-orbit{width:175px;height:175px}.locator-art-orbit-two{width:240px;height:150px}.locator-art-pin{right:9%;top:2%;width:39px;height:39px;font-size:22px}.locator-art-label{font-size:7px;letter-spacing:.9px;padding:6px 8px}.locator-art-label-top{left:2%;top:1%}.locator-art-label-bottom{right:1%;bottom:0}.locator-garage-svg{width:100%}}
+@media(prefers-reduced-motion:reduce){.locator-garage-svg,.locator-art-orbit,.locator-art-pin{animation:none!important}}
+
+
+/* Shared AutoFix AI glass navigation — aligned with the other pages */
+.autofix-site-nav{width:min(1508px,86%);min-height:66px;margin:27px auto 0;padding:8px 18px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:22px;position:relative;z-index:20;border:1px solid rgba(177,207,238,.2);border-radius:20px;background:linear-gradient(110deg,rgba(17,39,63,.82),rgba(11,23,39,.78));box-shadow:0 12px 34px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.autofix-brand{display:inline-flex;align-items:center;gap:10px;min-width:max-content;color:#f5f8fd;text-decoration:none;font-size:18px;font-weight:850;letter-spacing:-.5px}
+.autofix-brand-icon{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(150,197,239,.38);border-radius:12px;background:linear-gradient(145deg,rgba(91,151,207,.28),rgba(8,20,35,.72));box-shadow:0 0 18px rgba(83,165,229,.12)}
+.autofix-brand-icon svg{width:25px;height:25px;fill:none;stroke:#dceeff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.autofix-brand-accent{color:#ff9148}.autofix-brand small{font-size:10px;color:#b6c6d8;margin-left:-8px;letter-spacing:0}
+.autofix-nav-links{display:flex;align-items:center;justify-content:center;gap:clamp(18px,3vw,42px);height:100%}
+.autofix-nav-links a{position:relative;padding:13px 0;color:#c4cfde;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap;transition:color .2s ease}
+.autofix-nav-links a:hover,.autofix-nav-links a.is-active{color:#fff}
+.autofix-nav-links a.is-active:after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;border-radius:4px;background:linear-gradient(90deg,#6fc8ff,#ff984e)}
+.autofix-nav-cta{justify-self:end;display:inline-flex;align-items:center;gap:22px;padding:12px 17px;border-radius:13px;background:linear-gradient(110deg,#ffbd70,#ff762d);color:#101827;text-decoration:none;font-size:11px;font-weight:850;white-space:nowrap;box-shadow:0 7px 20px rgba(255,126,48,.2);transition:transform .2s ease,filter .2s ease}
+.autofix-nav-cta:hover{transform:translateY(-1px);filter:brightness(1.05)}
+@media(max-width:900px){.autofix-site-nav{width:92%;margin:16px auto 0;grid-template-columns:1fr auto;gap:12px}.autofix-nav-links{grid-column:1/-1;grid-row:2;justify-content:space-between;gap:12px;overflow-x:auto}.autofix-nav-links a{font-size:11px}.autofix-nav-cta{grid-column:2;grid-row:1}}
+@media(max-width:480px){.autofix-site-nav{width:calc(100% - 24px);margin:10px auto 0;padding:8px 10px;border-radius:16px;gap:6px}.autofix-brand{font-size:15px;gap:7px}.autofix-brand-icon{width:33px;height:33px}.autofix-nav-cta{padding:10px 11px;gap:8px;font-size:10px}.autofix-nav-links{gap:17px;justify-content:flex-start;padding:0 2px}.autofix-nav-links a{font-size:10px;padding:9px 0}}
+</style>
+</head>
+<body>
+  <nav class="autofix-site-nav" aria-label="Main navigation">
+    <a class="autofix-brand" href="/" aria-label="AutoFix AI home">
+      <span class="autofix-brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 20.5 8.2 12a3 3 0 0 1 2.8-1.9h10a3 3 0 0 1 2.8 1.9l3.2 8.5v4H5z"/><path d="M9 19h14M11 12l-1.5 5h13L21 12"/><circle cx="10" cy="23" r="1.5"/><circle cx="22" cy="23" r="1.5"/></svg></span>
+      <span>AUTO<span class="autofix-brand-accent">FIX</span><small> AI</small></span>
+    </a>
+    <div class="autofix-nav-links">
+      <a href="/">Home</a><a href="/diagnosis">Diagnosis</a><a href="/history">History</a><a href="/profile">My Profile</a><a class="is-active" href="/repair-shops" aria-current="page">Repair Shops</a>
+    </div>
+    <a class="autofix-nav-cta" href="/diagnosis">Start diagnosis <span aria-hidden="true">→</span></a>
+  </nav>
+
+  <main class="locator-page">
+    <header class="locator-heading locator-hero">
+      <div class="locator-hero-copy">
+        <span class="locator-kicker">AUTOFIX AI • LOCAL SERVICES</span>
+        <h1>Repair Shop Locator</h1>
+        <p>Find mapped vehicle repair shops around a searched area or your current location.</p>
+      </div>
+      <div class="locator-hero-art" aria-hidden="true">
+        <div class="locator-art-orbit locator-art-orbit-one"></div>
+        <div class="locator-art-orbit locator-art-orbit-two"></div>
+        <div class="locator-art-pin"><span>⌖</span></div>
+        <div class="locator-art-glow"></div>
+        <svg class="locator-garage-svg" viewBox="0 0 520 260" role="presentation" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="garageLine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8edaff"/><stop offset="1" stop-color="#ff9a55"/></linearGradient>
+            <filter id="garageGlow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <path d="M92 210V104L260 24l168 80v106" fill="rgba(15,37,61,.55)" stroke="url(#garageLine)" stroke-width="3" filter="url(#garageGlow)"/>
+          <path d="M122 210v-88l138-66 138 66v88" fill="rgba(8,20,35,.55)" stroke="#548ab7" stroke-width="2"/>
+          <path d="M150 210v-72h220v72" fill="rgba(16,39,62,.8)" stroke="#7bcfff" stroke-width="2"/>
+          <path d="M260 138v72M150 174h220" stroke="#477da8" stroke-width="2"/>
+          <path d="M176 195h168" stroke="#ff9b58" stroke-width="3" stroke-linecap="round" filter="url(#garageGlow)"/>
+          <g transform="translate(166 130)" filter="url(#garageGlow)">
+            <path d="M18 54l12-29q5-11 18-11h94q13 0 19 11l13 29 12 8v28H6V62z" fill="#102b45" stroke="#9adfff" stroke-width="3"/>
+            <path d="M43 25h91l13 29H31z" fill="#183d5d" stroke="#77caff" stroke-width="2"/>
+            <path d="M15 61h165" stroke="#ff9b58" stroke-width="3"/>
+            <circle cx="45" cy="90" r="15" fill="#071321" stroke="#8edaff" stroke-width="5"/><circle cx="145" cy="90" r="15" fill="#071321" stroke="#8edaff" stroke-width="5"/>
+          </g>
+          <path d="M70 226h380" stroke="#4a83b4" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+        </svg>
+        <div class="locator-art-label locator-art-label-top"><i></i> NEARBY SERVICE NETWORK</div>
+        <div class="locator-art-label locator-art-label-bottom">FIND • COMPARE • GET DIRECTIONS</div>
+      </div>
+    </header>
+
+    <section class="locator-panel" aria-label="Search for repair shops">
+      <form id="shop-search-form" class="locator-controls">
+        <div class="locator-field">
+          <label for="area-query">City or area</label>
+          <input id="area-query" name="q" type="search" maxlength="120" placeholder="e.g. Ratnapura, Sri Lanka" autocomplete="off">
+        </div>
+        <div class="locator-field">
+          <label for="search-radius">Search radius</label>
+          <select id="search-radius">
+            <option value="3000">3 km</option><option value="5000" selected>5 km</option><option value="10000">10 km</option><option value="20000">20 km</option>
+          </select>
+        </div>
+        <button class="locator-btn" id="search-area-btn" type="submit">Search area</button>
+        <button class="locator-btn secondary" id="use-location-btn" type="button">◎ Use my location</button>
+      </form>
+      <div id="locator-status" class="locator-status" role="status" aria-live="polite">Search for an area or use your current location to begin.</div>
+    </section>
+
+    <section class="locator-layout">
+      <div class="locator-panel">
+        <div class="locator-results-title"><strong>Nearby repair shops</strong><span id="result-count" class="locator-count">0 found</span></div>
+        <div id="shop-results" class="locator-results"><div class="locator-empty">Your search results will appear here.</div></div>
+        <p class="locator-note">Listings are based on OpenStreetMap community data. Some businesses may be missing, closed, or have incomplete contact details. Please confirm details before travelling.</p>
+      </div>
+      <div class="locator-panel locator-map-panel"><div id="repair-map" class="locator-map" aria-label="Map showing nearby repair shops"></div></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const statusBox = document.getElementById('locator-status');
+    const resultsBox = document.getElementById('shop-results');
+    const countBox = document.getElementById('result-count');
+    const searchButton = document.getElementById('search-area-btn');
+    const locationButton = document.getElementById('use-location-btn');
+    const map = L.map('repair-map').setView([6.6828, 80.3992], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    let markers = L.layerGroup().addTo(map);
+
+    function setStatus(message, isError=false) {
+      statusBox.textContent = message;
+      statusBox.style.color = isError ? '#ff9b8f' : '#aebed2';
+    }
+    function addText(parent, tag, text, className) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      if (className) node.className = className;
+      parent.appendChild(node);
+      return node;
+    }
+    function addLink(parent, label, url) {
+      if (!url) return;
+      const link = document.createElement('a');
+      link.textContent = label;
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      parent.appendChild(link);
+    }
+    function showShops(data) {
+      markers.clearLayers();
+      resultsBox.replaceChildren();
+      const shops = data.shops || [];
+      countBox.textContent = `${shops.length} found`;
+      map.setView([data.center.lat, data.center.lon], 13);
+      L.marker([data.center.lat, data.center.lon]).addTo(markers).bindPopup('Search location');
+      if (!shops.length) {
+        const empty = document.createElement('div');
+        empty.className = 'locator-empty';
+        empty.textContent = 'No mapped repair shops were found within this radius. Try a larger search radius or another nearby area.';
+        resultsBox.appendChild(empty);
+        setStatus(`No repair shops found near ${data.location}.`);
+        return;
+      }
+      shops.forEach((shop, index) => {
+        const card = document.createElement('article');
+        card.className = 'shop-card';
+        addText(card, 'div', shop.category, 'shop-type');
+        addText(card, 'h3', shop.name);
+        addText(card, 'p', shop.address, 'shop-meta');
+        addText(card, 'p', `${shop.distance_km} km away`, 'shop-meta');
+        if (shop.phone) {
+          const phone = addText(card, 'p', `Phone: ${shop.phone}`, 'shop-meta');
+        }
+        if (shop.website) addText(card, 'p', shop.website, 'shop-meta');
+        const actions = document.createElement('div');
+        actions.className = 'shop-actions';
+        addLink(actions, 'View on map ↗', shop.osm_url);
+        addLink(actions, 'Get directions ↗', shop.directions_url);
+        if (shop.phone) addLink(actions, 'Call shop', `tel:${shop.phone.replace(/[^+\d]/g, '')}`);
+        card.appendChild(actions);
+        resultsBox.appendChild(card);
+        const marker = L.marker([shop.lat, shop.lon]).addTo(markers);
+        const popup = document.createElement('strong');
+        popup.textContent = shop.name;
+        marker.bindPopup(popup);
+        card.addEventListener('click', () => { map.setView([shop.lat, shop.lon], 16); marker.openPopup(); });
+      });
+      const allPoints = [[data.center.lat, data.center.lon], ...shops.map(s => [s.lat, s.lon])];
+      map.fitBounds(allPoints, {padding: [28, 28], maxZoom: 14});
+      setStatus(`${shops.length} mapped repair shop${shops.length === 1 ? '' : 's'} found near ${data.location}.`);
+    }
+    async function search(params) {
+      searchButton.disabled = true;
+      locationButton.disabled = true;
+      setStatus('Searching OpenStreetMap for nearby repair shops…');
+      try {
+        const response = await fetch(`/api/repair-shops?${new URLSearchParams(params)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to search for repair shops.');
+        showShops(data);
+      } catch (error) {
+        setStatus(error.message || 'Something went wrong. Please try again.', true);
+      } finally {
+        searchButton.disabled = false;
+        locationButton.disabled = false;
+      }
+    }
+    document.getElementById('shop-search-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const query = document.getElementById('area-query').value.trim();
+      if (!query) { setStatus('Enter a city or area to search.', true); return; }
+      search({q: query, radius: document.getElementById('search-radius').value});
+    });
+    locationButton.addEventListener('click', () => {
+      if (!navigator.geolocation) { setStatus('This browser does not support location detection. Search by area instead.', true); return; }
+      locationButton.disabled = true;
+      setStatus('Requesting your location. Please allow location access in your browser…');
+      navigator.geolocation.getCurrentPosition(position => {
+        search({lat: position.coords.latitude, lon: position.coords.longitude, radius: document.getElementById('search-radius').value});
+      }, error => {
+        locationButton.disabled = false;
+        const message = error.code === 1 ? 'Location permission was denied. You can still search by city or area.' : 'Could not get your location. Check location services or search by area.';
+        setStatus(message, true);
+      }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
+    });
+    setTimeout(() => map.invalidateSize(), 250);
+  </script>
+</body>
+</html>

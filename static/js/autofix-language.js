@@ -1,0 +1,14 @@
+(function(){const dict={"Home": "මුල් පිටුව", "Diagnosis": "රෝග විනිශ්චය", "History": "ඉතිහාසය", "Vehicle Diagnosis": "වාහන රෝග විනිශ්චය", "Diagnose Your Vehicle": "ඔබගේ වාහනය පරීක්ෂා කරන්න", "Start Diagnosis": "රෝග විනිශ්චය ආරම්භ කරන්න", "Diagnosis History": "රෝග විනිශ්චය ඉතිහාසය", "Search": "සොයන්න", "Search history...": "ඉතිහාසය සොයන්න...", "Make": "නිෂ්පාදකයා", "Model": "මාදිලිය", "Year": "වර්ෂය", "Transmission": "ගියර් පද්ධතිය", "Manual": "මැනුවල්", "Automatic": "ඔටෝමැටික්", "Symptoms": "රෝග ලක්ෂණ", "Submit": "යවන්න", "Continue": "ඉදිරියට යන්න", "Back": "ආපසු", "Start Over": "නැවත ආරම්භ කරන්න", "Follow-up Questions": "අමතර ප්‍රශ්න", "Vehicle Details": "වාහන විස්තර", "Initial Prediction": "මූලික අනාවැකිය", "Predicted Problem": "අනාවැකි කළ ගැටලුව", "Confidence": "විශ්වාස මට්ටම", "Severity": "බරපතළකම", "Possible Cause": "විය හැකි හේතුව", "Recommended Action": "නිර්දේශිත ක්‍රියාමාර්ගය", "Estimated Repair Cost": "අනුමාන අලුත්වැඩියා වියදම", "AI Analysis": "AI විශ්ලේෂණය", "Download PDF Report": "PDF වාර්තාව බාගන්න", "New Diagnosis": "නව රෝග විනිශ්චයක්", "Diagnosis Results": "රෝග විනිශ්චය ප්‍රතිඵල", "Transmission Mismatch": "ගියර් පද්ධතියේ නොගැළපීම", "Recheck and Continue": "නැවත පරීක්ෂා කර ඉදිරියට යන්න", "No diagnosis records found": "රෝග විනිශ්චය වාර්තා හමු නොවීය", "Clear": "මකන්න", "Date": "දිනය", "Problem": "ගැටලුව", "Cost": "වියදම", "Get Started": "ආරම්භ කරන්න", "Learn More": "තව දැනගන්න"};
+const key='autofix_language';
+function apply(lang){lang=lang==='si'?'si':'en';localStorage.setItem(key,lang);document.documentElement.lang=lang;
+document.querySelectorAll('[data-lang-choice]').forEach(b=>b.classList.toggle('active',b.dataset.langChoice===lang));
+const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+nodes.forEach(n=>{if(!n.dataset)n.dataset={};if(!n.__en)n.__en=n.nodeValue;const t=n.__en.trim();if(lang==='en')n.nodeValue=n.__en;else if(dict[t])n.nodeValue=n.__en.replace(t,dict[t]);});
+document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(e=>{if(!e.dataset.enPlaceholder)e.dataset.enPlaceholder=e.placeholder;e.placeholder=lang==='si'?(dict[e.dataset.enPlaceholder]||e.dataset.enPlaceholder):e.dataset.enPlaceholder;});
+}
+document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-lang-choice]').forEach(b=>b.addEventListener('click',async()=>{
+ const lang=b.dataset.langChoice; apply(lang);
+ try{await fetch('/set-language',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'language='+encodeURIComponent(lang),credentials:'same-origin'});}catch(e){}
+ location.reload();
+}));apply(localStorage.getItem(key)||'en');});
+window.AutoFixLanguage={get:()=>localStorage.getItem(key)||'en',set:apply};})();

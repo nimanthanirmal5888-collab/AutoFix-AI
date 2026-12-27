@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080f1c">
+    <title>AutoFix AI - Interactive Diagnosis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .interactive-body {
+            min-height: 100vh;
+            margin: 0;
+            color: #edf4ff;
+            background:
+                radial-gradient(ellipse at 12% 4%, rgba(31, 111, 205, .22), transparent 38%),
+                radial-gradient(ellipse at 92% 35%, rgba(13, 78, 145, .16), transparent 34%),
+                #070d18;
+            font-family: Inter, "Segoe UI", sans-serif;
+        }
+        .interactive-page {
+            width: min(100% - 48px, 1120px);
+            margin: 0 auto;
+            padding: 54px 0 42px;
+        }
+        .interactive-header { margin: 0 0 30px; }
+        .interactive-eyebrow, .panel-eyebrow {
+            color: #80baff;
+            font-size: .72rem;
+            font-weight: 800;
+            letter-spacing: .16em;
+        }
+        .interactive-header h1 {
+            margin: 13px 0 10px;
+            font-size: clamp(2rem, 5vw, 3.1rem);
+            line-height: 1.08;
+            letter-spacing: -.045em;
+        }
+        .interactive-header h1 span {
+            color: #ff9d45;
+        }
+        .interactive-subtitle, .followup-heading > p {
+            max-width: 660px;
+            color: #a9b8cc;
+            line-height: 1.7;
+            font-size: .98rem;
+        }
+        .glass-panel {
+            border: 1px solid rgba(190, 214, 245, .13);
+            border-radius: 20px;
+            background: linear-gradient(145deg, rgba(25, 40, 61, .82), rgba(12, 22, 37, .88));
+            box-shadow: 0 18px 50px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255,255,255,.035);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+        .diagnosis-info { padding: 26px; }
+        .section-heading-row, .prediction-row, .followup-submit-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+        .section-heading-row h2, .followup-heading h2 {
+            margin: 8px 0 0;
+            font-size: 1.45rem;
+            letter-spacing: -.025em;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 1px solid rgba(78, 210, 151, .22);
+            border-radius: 999px;
+            color: #a4e8c7;
+            background: rgba(39, 166, 111, .09);
+            font-size: .78rem;
+            white-space: nowrap;
+        }
+        .status-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: #4bd49a; box-shadow: 0 0 12px rgba(75,212,154,.7);
+        }
+        .vehicle-meta {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 24px;
+        }
+        .vehicle-meta-item {
+            min-width: 0;
+            padding: 14px;
+            border: 1px solid rgba(190,214,245,.09);
+            border-radius: 13px;
+            background: rgba(4, 12, 23, .34);
+        }
+        .vehicle-meta-item span, .prediction-label {
+            display: block;
+            margin-bottom: 7px;
+            color: #8fa2bb;
+            font-size: .75rem;
+        }
+        .vehicle-meta-item strong {
+            display: block;
+            overflow-wrap: anywhere;
+            color: #f0f6ff;
+            font-size: .94rem;
+        }
+        .summary-divider {
+            height: 1px;
+            margin: 22px 0;
+            background: rgba(190,214,245,.12);
+        }
+        .summary-block h3 {
+            margin: 0 0 8px;
+            color: #a9bad0;
+            font-size: .82rem;
+            font-weight: 700;
+        }
+        .summary-block p {
+            margin: 0;
+            color: #e6eef9;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+        }
+        .prediction-row {
+            margin-top: 20px;
+            padding: 15px 17px;
+            border: 1px solid rgba(255,157,69,.2);
+            border-radius: 14px;
+            background: rgba(255,157,69,.055);
+        }
+        .prediction-label { margin-bottom: 5px; }
+        .prediction-name { color: #ffb36d; font-size: 1.04rem; }
+        .prediction-note { color: #aab8ca; font-size: .76rem; text-align: right; }
+        .followup-section { margin-top: 38px; }
+        .followup-heading { margin-bottom: 20px; }
+        .followup-heading h2 { font-size: 1.8rem; }
+        .followup-heading > p { margin: 8px 0 0; }
+        .followup-form { display: grid; gap: 14px; }
+        .question-card {
+            display: grid;
+            grid-template-columns: 38px minmax(0, 1fr);
+            gap: 16px;
+            padding: 21px;
+            transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+        }
+        .question-card:focus-within {
+            border-color: rgba(87,163,255,.48);
+            box-shadow: 0 0 0 3px rgba(53,133,224,.09), 0 18px 50px rgba(0,0,0,.22);
+        }
+        .question-number {
+            display: grid;
+            place-items: center;
+            width: 36px; height: 36px;
+            border: 1px solid rgba(105,174,255,.28);
+            border-radius: 11px;
+            color: #9bcaff;
+            background: rgba(47,126,211,.13);
+            font-weight: 800;
+            font-size: .9rem;
+        }
+        .question-content label {
+            display: block;
+            margin: 3px 0 13px;
+            color: #edf4ff;
+            font-size: 1rem;
+            font-weight: 650;
+            line-height: 1.55;
+        }
+        .question-content textarea {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 92px;
+            resize: vertical;
+            padding: 14px 15px;
+            border: 1px solid rgba(174,199,229,.18);
+            border-radius: 12px;
+            outline: none;
+            color: #edf4ff;
+            background: rgba(4, 11, 21, .58);
+            font: inherit;
+            line-height: 1.5;
+            transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+        }
+        .question-content textarea::placeholder { color: #71839b; }
+        .question-content textarea:focus {
+            border-color: #559cf0;
+            background: rgba(5,15,29,.82);
+            box-shadow: 0 0 0 3px rgba(65,145,235,.13);
+        }
+        .question-hint {
+            margin: 8px 0 0;
+            color: #8193aa;
+            font-size: .76rem;
+        }
+        .followup-submit-row {
+            margin-top: 8px;
+            padding: 18px 2px 0;
+        }
+        .privacy-note {
+            margin: 0;
+            color: #91a2b8;
+            font-size: .82rem;
+            line-height: 1.5;
+        }
+        .followup-submit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            min-height: 48px;
+            padding: 0 22px;
+            border: 1px solid rgba(255,190,130,.5);
+            border-radius: 12px;
+            color: #211407;
+            background: linear-gradient(135deg, #ffb36b, #ff8d35);
+            box-shadow: 0 8px 24px rgba(255,137,48,.18);
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+        }
+        .followup-submit:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+            box-shadow: 0 12px 28px rgba(255,137,48,.25);
+        }
+        .followup-submit:focus-visible {
+            outline: 3px solid rgba(255,179,107,.35);
+            outline-offset: 3px;
+        }
+        .interactive-safety-note {
+            margin: 28px auto 0;
+            max-width: 720px;
+            color: #7f90a6;
+            font-size: .78rem;
+            line-height: 1.6;
+            text-align: center;
+        }
+        @media (max-width: 680px) {
+            .interactive-page { width: min(100% - 24px, 1120px); padding-top: 34px; }
+            .diagnosis-info { padding: 19px; }
+            .section-heading-row { align-items: flex-start; flex-direction: column; }
+            .vehicle-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .prediction-row { align-items: flex-start; flex-direction: column; }
+            .prediction-note { text-align: left; }
+            .question-card { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 16px; }
+            .question-number { width: 30px; height: 30px; border-radius: 9px; }
+            .followup-submit-row { align-items: stretch; flex-direction: column; }
+            .followup-submit { width: 100%; }
+        }
+        @media (max-width: 380px) {
+            .vehicle-meta { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .vehicle-meta-item { padding: 11px; }
+        }
+
+        /* Animated diagnosis HUD: isolated to the header illustration. */
+        .interactive-header {
+            display: grid;
+            grid-template-columns: minmax(0, .88fr) minmax(430px, 1.12fr);
+            align-items: center;
+            gap: 20px;
+            max-width: 1180px;
+            margin: 0 auto 30px;
+            text-align: left;
+        }
+        .interactive-header-copy { position: relative; z-index: 1; }
+        .interactive-header-copy .interactive-subtitle { margin-left: 0; margin-right: 0; }
+        .interactive-header-visual {
+            position: relative;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            isolation: isolate;
+            animation: diagHudEnter .9s cubic-bezier(.2,.75,.25,1) both;
+        }
+        .diagnosis-hud {
+            display: block;
+            width: min(100%, 690px);
+            height: auto;
+            overflow: visible;
+            filter: drop-shadow(0 15px 35px rgba(20,139,235,.17));
+        }
+        .hud-panel { fill: rgba(8,24,42,.78); stroke: rgba(68,178,237,.55); stroke-width: 1.5; }
+        .hud-car-line { fill: rgba(15,57,84,.34); stroke: #62caff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: url(#hudBlueGlow); }
+        .hud-orange-line { fill: none; stroke: #ff9b42; stroke-width: 3.2; stroke-linecap: round; filter: url(#hudOrangeGlow); }
+        .hud-blue-line { fill: none; stroke: #28caff; stroke-width: 2; stroke-linecap: round; }
+        .hud-callout { fill: rgba(13,35,57,.94); stroke: rgba(78,174,226,.65); stroke-width: 1.4; }
+        .hud-small { fill: #9ec7e8; font: 700 10px Inter, sans-serif; letter-spacing: 1.7px; }
+        .hud-label { fill: #f2f7ff; font: 700 13px Inter, sans-serif; }
+        .hud-muted { fill: #a8bfd4; font: 11px Inter, sans-serif; }
+        .hud-orbit { fill: none; stroke: rgba(44,177,237,.32); stroke-width: 1.5; transform-origin: 350px 170px; }
+        .hud-orbit.dashed { stroke-dasharray: 4 9; animation: hudOrbitSpin 28s linear infinite; }
+        .hud-scan { stroke: #6ce2ff; stroke-width: 2; opacity: 0; filter: url(#hudBlueGlow); animation: hudScanSweep 4.8s ease-in-out infinite; }
+        .hud-scan-glow { fill: url(#hudScanGradient); opacity: .0; animation: hudScanGlow 4.8s ease-in-out infinite; }
+        .hud-engine { transform-box: fill-box; transform-origin: center; animation: hudEnginePulse 2.8s ease-in-out infinite; }
+        .hud-node { animation: hudNodePulse 2.4s ease-in-out infinite; }
+        .hud-node.delay { animation-delay: 1.1s; }
+        .hud-ground { transform-origin: 350px 274px; animation: hudGroundPulse 4s ease-in-out infinite; }
+        .hud-live-dot { animation: hudLivePulse 1.8s ease-in-out infinite; }
+        @keyframes diagHudEnter { from { opacity: 0; transform: translate(20px,8px) scale(.97); } to { opacity: 1; transform: none; } }
+        @keyframes hudOrbitSpin { to { transform: rotate(360deg); } }
+        @keyframes hudScanSweep { 0%,12% { opacity: 0; transform: translateY(-70px); } 25% { opacity: .9; } 68% { opacity: .8; transform: translateY(85px); } 82%,100% { opacity: 0; transform: translateY(110px); } }
+        @keyframes hudScanGlow { 0%,15% { opacity: 0; } 28% { opacity: .22; } 70% { opacity: .13; } 85%,100% { opacity: 0; } }
+        @keyframes hudEnginePulse { 0%,100% { opacity: .78; filter: drop-shadow(0 0 2px rgba(255,151,61,.35)); } 50% { opacity: 1; filter: drop-shadow(0 0 9px rgba(255,151,61,.95)); } }
+        @keyframes hudNodePulse { 0%,100% { opacity: .55; r: 3; } 50% { opacity: 1; r: 5; } }
+        @keyframes hudGroundPulse { 0%,100% { opacity: .55; transform: scaleX(.97); } 50% { opacity: 1; transform: scaleX(1.02); } }
+        @keyframes hudLivePulse { 0%,100% { opacity: .55; } 50% { opacity: 1; filter: drop-shadow(0 0 6px #49e6ac); } }
+        @media (max-width: 760px) {
+            .interactive-header { grid-template-columns: minmax(0,1fr) minmax(230px,.8fr); gap: 6px; text-align: left; }
+            .interactive-header h1 { font-size: clamp(1.8rem,5vw,2.5rem); }
+        }
+        @media (max-width: 540px) {
+            .interactive-header { grid-template-columns: 1fr; gap: 4px; }
+            .interactive-header-visual { max-width: 430px; margin: 0 auto; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .interactive-header-visual, .hud-orbit, .hud-scan, .hud-scan-glow, .hud-engine, .hud-node, .hud-ground, .hud-live-dot { animation: none !important; }
+        }
+    </style>
+<style id="autofix-shared-navigation">
+/* Shared AutoFix AI navigation — synchronized across all templates */
+.autofix-global-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    width: 100%;
+    padding: 6px 0;
+    background: linear-gradient(180deg, rgba(5,13,24,.82), rgba(5,13,24,.18));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+.autofix-global-nav {
+    width: min(1600px, calc(100% - 9.4%));
+    min-height: 66px;
+    margin: 0 auto;
+    padding: 9px 18px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 24px;
+    border: 1px solid rgba(174,205,237,.19);
+    border-radius: 22px;
+    background: linear-gradient(110deg, rgba(15,37,61,.82), rgba(12,23,39,.76));
+    box-shadow: inset 0 1px rgba(255,255,255,.07), 0 12px 34px rgba(0,0,0,.14);
+}
+.autofix-global-brand { display:inline-flex; align-items:center; width:max-content; text-decoration:none; }
+.autofix-global-brand img { display:block; width:146px; height:40px; object-fit:contain; }
+.autofix-global-links { display:flex; align-items:center; justify-content:center; gap:clamp(20px,3vw,48px); white-space:nowrap; }
+.autofix-global-links a {
+    position:relative; display:inline-flex; align-items:center; min-height:42px;
+    color:#c5d0df; text-decoration:none; font-size:13px; font-weight:700;
+    transition:color .2s ease, transform .2s ease;
+}
+.autofix-global-links a::after {
+    content:""; position:absolute; left:0; right:0; bottom:1px; height:2px;
+    border-radius:3px; background:linear-gradient(90deg,#62caff,#ff9b50);
+    transform:scaleX(0); transform-origin:center; transition:transform .22s ease;
+}
+.autofix-global-links a:hover { color:#fff; transform:translateY(-1px); }
+.autofix-global-links a:hover::after,
+.autofix-global-links a[aria-current="page"]::after { transform:scaleX(1); }
+.autofix-global-links a[aria-current="page"] { color:#fff; }
+.autofix-global-cta {
+    justify-self:end; display:inline-flex; align-items:center; justify-content:center; gap:18px;
+    min-height:43px; padding:0 20px; border-radius:14px; color:#21150e;
+    background:linear-gradient(110deg,#ffb65f,#ff762c); text-decoration:none;
+    font-size:12px; font-weight:850; white-space:nowrap;
+    box-shadow:0 8px 22px rgba(255,119,45,.18), inset 0 1px rgba(255,255,255,.35);
+    transition:transform .2s ease,filter .2s ease,box-shadow .2s ease;
+}
+.autofix-global-cta:hover { transform:translateY(-2px); filter:brightness(1.06); box-shadow:0 11px 26px rgba(255,119,45,.26); }
+@media(max-width:850px) {
+    .autofix-global-nav { width:calc(100% - 28px); grid-template-columns:auto 1fr; gap:10px 16px; }
+    .autofix-global-links { grid-column:1 / -1; grid-row:2; justify-content:space-between; gap:12px; overflow-x:auto; }
+    .autofix-global-cta { grid-column:2; grid-row:1; }
+}
+@media(max-width:520px) {
+    .autofix-global-header { padding:5px 0; }
+    .autofix-global-nav { min-height:unset; padding:8px 10px; border-radius:17px; }
+    .autofix-global-brand img { width:118px; height:33px; }
+    .autofix-global-links { gap:18px; justify-content:flex-start; padding:0 3px; }
+    .autofix-global-links a { font-size:12px; min-height:36px; }
+    .autofix-global-cta { min-height:38px; padding:0 12px; gap:7px; font-size:11px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .autofix-global-links a,.autofix-global-links a::after,.autofix-global-cta { transition:none; }
+}
+</style>
+</head>
+<body class="interactive-body">
+<header class="autofix-global-header">
+<nav class="autofix-global-nav" aria-label="Main navigation">
+<a class="autofix-global-brand" href="/" aria-label="AutoFix AI home"><img src="data:image/png;base64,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" alt="AutoFix AI"></a>
+<div class="autofix-global-links"><a href="/">Home</a><a href="/diagnosis" aria-current="page">Diagnosis</a><a href="/history">History</a><a href="/profile">My Profile</a><a href="/repair-shops">Repair Shops</a></div>
+<a class="autofix-global-cta" href="/diagnosis">Start diagnosis <span aria-hidden="true">→</span></a>
+</nav></header>
+    <main class="interactive-page">
+        <header class="interactive-header">
+            <div class="interactive-header-copy">
+                <span class="interactive-eyebrow">PERSONALIZED VEHICLE ANALYSIS</span>
+                <h1>AI Interactive <span>Diagnosis</span></h1>
+                <p class="interactive-subtitle">
+                    Let's understand your vehicle problem better. Answer the questions
+                    below to help improve the diagnosis.
+                </p>
+            </div>
+            <div class="interactive-header-visual" aria-hidden="true">
+                <svg class="diagnosis-hud" viewBox="0 0 700 340" role="presentation" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <filter id="hudBlueGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                        <filter id="hudOrangeGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                        <linearGradient id="hudScanGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2bcaff" stop-opacity="0"/><stop offset=".5" stop-color="#2bcaff" stop-opacity=".5"/><stop offset="1" stop-color="#2bcaff" stop-opacity="0"/></linearGradient>
+                    </defs>
+                    <rect class="hud-panel" x="30" y="22" width="640" height="292" rx="25"/>
+                    <text class="hud-small" x="55" y="49">VEHICLE INTELLIGENCE / 01</text>
+                    <circle class="hud-live-dot" cx="518" cy="44" r="4" fill="#4ce4ac"/><text x="532" y="48" fill="#69e8b9" font-size="10" font-weight="800" letter-spacing="1.4">READY TO ASSIST</text>
+                    <circle class="hud-orbit" cx="350" cy="174" r="124"/><circle class="hud-orbit dashed" cx="350" cy="174" r="151"/>
+                    <path d="M220 280 A145 145 0 0 1 480 280" class="hud-blue-line" opacity=".45"/>
+                    <g class="hud-ground"><ellipse cx="350" cy="276" rx="190" ry="15" fill="none" stroke="#23bfff" stroke-width="2" filter="url(#hudBlueGlow)"/><ellipse cx="350" cy="279" rx="225" ry="21" fill="none" stroke="#ff963e" stroke-width="1.5" opacity=".7"/></g>
+                    <path class="hud-car-line" d="M154 238 L169 202 Q178 181 211 170 L273 155 L316 108 Q329 93 351 93 L421 93 Q446 93 464 113 L506 158 L555 172 Q575 178 581 198 L590 233 Q592 246 579 250 L548 252 L535 252 Q529 213 491 213 Q452 213 445 252 L265 252 Q259 213 220 213 Q182 213 176 252 L158 250 Q145 248 154 238Z"/>
+                    <path d="M287 151 L322 113 Q333 101 351 101 L418 101 Q438 101 452 117 L485 153Z" fill="rgba(28,100,145,.18)" stroke="#6acfff" stroke-width="2.5"/>
+                    <path d="M368 103 L368 153 M440 111 L460 153" stroke="#4aaee4" stroke-width="1.3" opacity=".7"/>
+                    <path class="hud-orange-line" d="M175 183 Q300 177 412 180 T560 185"/>
+                    <path d="M159 220 L190 217 M558 216 L583 211" stroke="#d9f4ff" stroke-width="3" stroke-linecap="round" filter="url(#hudBlueGlow)"/>
+                    <g fill="#0b1b2b" stroke="#6bd2ff" stroke-width="4" filter="url(#hudBlueGlow)"><circle cx="220" cy="250" r="34"/><circle cx="490" cy="250" r="34"/></g>
+                    <g fill="none" stroke="#ff9a42" stroke-width="3"><circle cx="220" cy="250" r="23"/><circle cx="490" cy="250" r="23"/></g>
+                    <g fill="#65d7ff"><circle cx="220" cy="250" r="5"/><circle cx="490" cy="250" r="5"/></g>
+                    <g class="hud-engine"><rect x="181" y="165" width="57" height="39" rx="7" fill="rgba(255,147,55,.15)" stroke="#ff9a42" stroke-width="1.8"/><path d="M194 178 h8 l4 -5 h12 l4 5 h5 v13 h-5 l-3 4 h-14 l-3 -4 h-8z" fill="none" stroke="#ffad57" stroke-width="2"/></g>
+                    <rect class="hud-scan-glow" x="105" y="105" width="490" height="155"/><line class="hud-scan" x1="100" y1="120" x2="600" y2="120"/>
+                    <path d="M181 183 L132 140 L116 140 M516 177 L566 130 L590 130 M544 236 L588 262" fill="none" stroke="#ff9a42" stroke-width="1.5" opacity=".75"/>
+                    <circle class="hud-node" cx="132" cy="140" r="4" fill="#ff9a42"/><circle class="hud-node delay" cx="566" cy="130" r="4" fill="#ff9a42"/>
+                    <g><rect class="hud-callout" x="48" y="72" width="150" height="48" rx="12"/><text x="63" y="91" fill="#ffab59" font-size="16">⌘</text><text class="hud-label" x="88" y="91">Engine</text><text class="hud-muted" x="88" y="106">AI analysis</text></g>
+                    <g><rect class="hud-callout" x="500" y="72" width="150" height="48" rx="12"/><text x="515" y="92" fill="#ffab59" font-size="16">◎</text><text class="hud-label" x="540" y="91">Repair cost</text><text class="hud-muted" x="540" y="106">Estimation</text></g>
+                    <g><rect class="hud-callout" x="505" y="264" width="145" height="38" rx="11"/><text x="520" y="288" fill="#50e2b1" font-size="20">✓</text><text class="hud-label" x="545" y="281">Next steps</text><text class="hud-muted" x="545" y="294">Practical guidance</text></g>
+                </svg>
+            </div>
+        </header>
+
+        <section class="diagnosis-info glass-panel" aria-labelledby="vehicle-summary-title">
+            <div class="section-heading-row">
+                <div>
+                    <span class="panel-eyebrow">YOUR VEHICLE</span>
+                    <h2 id="vehicle-summary-title">Vehicle Information</h2>
+                </div>
+                <span class="status-pill"><span class="status-dot"></span> Details received</span>
+            </div>
+
+            <div class="vehicle-meta">
+                <div class="vehicle-meta-item">
+                    <span>Manufacturer</span>
+                    <strong>{{ make }}</strong>
+                </div>
+                <div class="vehicle-meta-item">
+                    <span>Model</span>
+                    <strong>{{ vehicle_model }}</strong>
+                </div>
+                <div class="vehicle-meta-item">
+                    <span>Year</span>
+                    <strong>{{ year }}</strong>
+                </div>
+                <div class="vehicle-meta-item">
+                    <span>Transmission</span>
+                    <strong>{{ transmission_type }}</strong>
+                </div>
+            </div>
+
+            <div class="summary-divider"></div>
+            <div class="summary-block">
+                <h3>Reported Symptoms</h3>
+                <p>{{ symptom }}</p>
+            </div>
+
+            <div class="prediction-row">
+                <div>
+                    <span class="prediction-label">Initial prediction</span>
+                    <strong class="prediction-name">{{ prediction }}</strong>
+                </div>
+                <span class="prediction-note">Preliminary result · Under review</span>
+            </div>
+        </section>
+
+        <section class="followup-section" aria-labelledby="followup-title">
+            <div class="followup-heading">
+                <span class="panel-eyebrow">NEXT STEP</span>
+                <h2 id="followup-title">Follow-up Questions</h2>
+                <p>Please answer each question as accurately as possible to improve the diagnosis.</p>
+            </div>
+
+            <form class="followup-form"
+                  action="{{ url_for('submit_interactive_answers') }}"
+                  method="POST">
+                {% for question in questions %}
+                    <div class="question-card glass-panel">
+                        <span class="question-number" aria-hidden="true">{{ loop.index }}</span>
+                        <div class="question-content">
+                            <label for="answer_{{ loop.index }}">{{ question }}</label>
+                            <textarea
+                                id="answer_{{ loop.index }}"
+                                name="answer_{{ loop.index }}"
+                                rows="3"
+                                placeholder="Enter your answer here..."
+                                required></textarea>
+                            <p class="question-hint">Your answer helps the AI narrow down possible causes.</p>
+                        </div>
+                        <input type="hidden"
+                               name="question_{{ loop.index }}"
+                               value="{{ question }}">
+                    </div>
+                {% endfor %}
+
+                <input type="hidden" name="symptom" value="{{ symptom }}">
+                <input type="hidden" name="prediction" value="{{ prediction }}">
+                <input type="hidden" name="make" value="{{ make }}">
+                <input type="hidden" name="vehicle_model" value="{{ vehicle_model }}">
+                <input type="hidden" name="year" value="{{ year }}">
+                <input type="hidden" name="transmission_type" value="{{ transmission_type }}">
+
+                <div class="followup-submit-row">
+                    <p class="privacy-note">Please provide an answer for every question before continuing.</p>
+                    <button class="primary-button followup-submit" type="submit">
+                        Submit Answers <span aria-hidden="true">→</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <p class="interactive-safety-note">
+            AI-generated diagnosis is a guide only. For safety-critical symptoms,
+            have your vehicle inspected by a qualified mechanic.
+        </p>
+    </main>
+</body>
+</html>

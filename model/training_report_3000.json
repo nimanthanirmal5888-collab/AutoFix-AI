@@ -1,0 +1,199 @@
+{
+  "created_at_utc": "2026-12-25T13:01:59.991349+00:00",
+  "dataset_path": "D:\\AI Models\\AutoFix-AI\\dataset\\vehicle_problems.csv",
+  "records_used": 3000,
+  "transmission_counts": {
+    "Not specified": 1500,
+    "Automatic": 1500
+  },
+  "categories": [
+    "Air Conditioning",
+    "Battery",
+    "Brake System",
+    "Clutch & Drivetrain",
+    "Cooling System",
+    "Electrical System",
+    "Engine",
+    "Exhaust & Emissions",
+    "Fuel System",
+    "Starting System",
+    "Steering System",
+    "Suspension System",
+    "Transmission & Gearbox",
+    "Wheels & Tyres"
+  ],
+  "category_counts": {
+    "Air Conditioning": 214,
+    "Battery": 216,
+    "Brake System": 214,
+    "Clutch & Drivetrain": 214,
+    "Cooling System": 214,
+    "Electrical System": 214,
+    "Engine": 216,
+    "Exhaust & Emissions": 214,
+    "Fuel System": 214,
+    "Starting System": 214,
+    "Steering System": 214,
+    "Suspension System": 214,
+    "Transmission & Gearbox": 214,
+    "Wheels & Tyres": 214
+  },
+  "unique_example_groups": 2074,
+  "evaluation": "StratifiedGroupKFold; paraphrase groups are kept together",
+  "holdout_training_records": 2399,
+  "holdout_testing_records": 601,
+  "holdout_training_groups": 1658,
+  "holdout_testing_groups": 416,
+  "holdout_group_overlap": 0,
+  "grouped_cv_comparison": {
+    "Word TF-IDF + Logistic Regression": {
+      "accuracy": 0.8912195546276965,
+      "precision_macro": 0.8994923703464085,
+      "recall_macro": 0.8912004801920768,
+      "f1_macro": 0.8909451826548054
+    },
+    "Word TF-IDF + Linear SVM": {
+      "accuracy": 0.9087247738343771,
+      "precision_macro": 0.9156478143721124,
+      "recall_macro": 0.9087875150060025,
+      "f1_macro": 0.9086099167144596
+    },
+    "Word + Character TF-IDF + Logistic Regression": {
+      "accuracy": 0.8887169450243564,
+      "precision_macro": 0.8970743194345175,
+      "recall_macro": 0.8885834333733493,
+      "f1_macro": 0.8893000405691891
+    },
+    "Word + Character TF-IDF + Linear SVM": {
+      "accuracy": 0.9245572372999303,
+      "precision_macro": 0.9307492468056203,
+      "recall_macro": 0.9246338535414166,
+      "f1_macro": 0.9247643154546971
+    },
+    "Word TF-IDF + Multinomial Naive Bayes": {
+      "accuracy": 0.8528731732776619,
+      "precision_macro": 0.8628428313758197,
+      "recall_macro": 0.8528691476590637,
+      "f1_macro": 0.8527417303150235
+    }
+  },
+  "selected_model": "Word + Character TF-IDF + Linear SVM",
+  "holdout_metrics": {
+    "accuracy": 0.9717138103161398,
+    "precision_macro": 0.9739292247688668,
+    "recall_macro": 0.9717607973421927,
+    "f1_macro": 0.9719187118483965
+  },
+  "automatic_only_holdout_metrics": {
+    "records": 303,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "classification_report": {
+      "Air Conditioning": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 22.0
+      },
+      "Battery": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "Brake System": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "Clutch & Drivetrain": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "Cooling System": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "Electrical System": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "Engine": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 26.0
+      },
+      "Exhaust & Emissions": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "Fuel System": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 22.0
+      },
+      "Starting System": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 22.0
+      },
+      "Steering System": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "Suspension System": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 22.0
+      },
+      "Transmission & Gearbox": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "Wheels & Tyres": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 303.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 303.0
+      }
+    }
+  },
+  "model_input_fields": [
+    "transmission_type",
+    "symptom_text"
+  ],
+  "saved_model": "D:\\AI Models\\AutoFix-AI\\model\\vehicle_model_3000_candidate.pkl",
+  "saved_feature_extractor": "D:\\AI Models\\AutoFix-AI\\model\\tfidf_vectorizer_3000_candidate.pkl",
+  "supports_predict_proba": true,
+  "data_limitations": "The additional Automatic records are synthetic curated scenarios, not verified workshop cases. The example_group values on generated Automatic records are unique per row, so near-duplicate template wording may still occur across folds. These metrics measure performance on this dataset and do not establish real-world workshop diagnosis accuracy."
+}

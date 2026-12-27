@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#081222">
+    <title>AutoFix AI | Diagnosis Results</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        /* AutoFix AI — Liquid Glass Results Page
+           Scoped to this page so other templates are unaffected. */
+        :root {
+            color-scheme: dark;
+            --glass-white: rgba(255, 255, 255, 0.12);
+            --glass-border: rgba(255, 255, 255, 0.17);
+            --glass-orange: #ff984f;
+            --glass-text: #f4f7fc;
+            --glass-muted: #b9c4d4;
+        }
+
+        body:has(.results-shell) {
+            min-height: 100vh;
+            margin: 0;
+            color: var(--glass-text);
+            background:
+                radial-gradient(ellipse at 8% 8%, rgba(38, 111, 190, 0.24), transparent 38%),
+                radial-gradient(ellipse at 92% 12%, rgba(255, 119, 47, 0.14), transparent 34%),
+                radial-gradient(ellipse at 50% 95%, rgba(38, 80, 150, 0.18), transparent 44%),
+                #081222;
+            background-attachment: fixed;
+        }
+
+        body:has(.results-shell) * { box-sizing: border-box; }
+
+        .results-nav {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 17px max(5%, calc((100% - 1120px) / 2));
+            background: rgba(7, 17, 31, 0.68);
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+            backdrop-filter: blur(22px) saturate(155%);
+            -webkit-backdrop-filter: blur(22px) saturate(155%);
+        }
+
+        .results-brand {
+            color: #f7f9fc;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-decoration: none;
+        }
+        .results-brand span { color: var(--glass-orange); }
+
+        .results-nav-links { display: flex; flex-wrap: wrap; gap: 22px; }
+        .results-nav-links a {
+            color: #c4cede;
+            text-decoration: none;
+            font-size: 13px;
+            transition: color .22s ease, transform .22s ease;
+        }
+        .results-nav-links a:hover { color: #ffad75; transform: translateY(-1px); }
+
+        .results-shell {
+            width: min(100% - 36px, 960px);
+            margin: 46px auto 70px;
+            animation: resultsEnter .65s ease both;
+        }
+
+        .results-heading {
+            margin: 0 0 8px;
+            font-size: clamp(28px, 4vw, 40px);
+            line-height: 1.15;
+            letter-spacing: -0.035em;
+        }
+        .results-heading span {
+            color: #ff9c58;
+            text-shadow: 0 0 26px rgba(255, 135, 66, .2);
+        }
+        .results-subtitle {
+            margin: 0 0 28px;
+            color: var(--glass-muted);
+            line-height: 1.7;
+        }
+
+        .result-section {
+            position: relative;
+            overflow: hidden;
+            margin: 18px 0;
+            padding: clamp(20px, 3vw, 27px);
+            border: 1px solid var(--glass-border);
+            border-radius: 21px;
+            background: linear-gradient(140deg,
+                rgba(255,255,255,.125),
+                rgba(255,255,255,.055) 48%,
+                rgba(255,255,255,.035));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.13),
+                        0 18px 42px rgba(0,0,0,.19);
+            backdrop-filter: blur(23px) saturate(145%);
+            -webkit-backdrop-filter: blur(23px) saturate(145%);
+            transition: transform .28s ease, border-color .28s ease, box-shadow .28s ease;
+            animation: resultCardEnter .55s ease both;
+        }
+        .result-section::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto auto 8%;
+            width: 38%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.42), transparent);
+            pointer-events: none;
+        }
+        .result-section:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 164, 105, .34);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.16),
+                        0 22px 48px rgba(0,0,0,.24),
+                        0 0 25px rgba(255,135,66,.055);
+        }
+        .result-section h2 {
+            margin: 0 0 15px;
+            color: #ff9a53;
+            font-size: 19px;
+            letter-spacing: -.015em;
+        }
+        .result-section p { color: #e8edf5; line-height: 1.75; }
+        .result-item { margin: 10px 0; line-height: 1.75; color: #e1e8f2; }
+        .result-item strong { color: #fff; }
+
+        .prediction {
+            display: inline-flex;
+            align-items: center;
+            margin: 0 0 8px;
+            padding: 9px 15px;
+            border: 1px solid rgba(255, 158, 91, .36);
+            border-radius: 999px;
+            color: #ffc08d;
+            background: rgba(255, 135, 62, .12);
+            font-size: 20px;
+            font-weight: 800;
+        }
+        .severity {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            color: #ffd3a8;
+            border: 1px solid rgba(255,174,111,.3);
+            background: rgba(255,145,70,.1);
+            font-weight: 700;
+        }
+
+        .answer {
+            margin: 9px 0 18px;
+            padding: 13px 16px;
+            border: 1px solid rgba(255,255,255,.11);
+            border-left: 3px solid #ff984f;
+            border-radius: 10px;
+            color: #dce5f1;
+            background: rgba(5, 13, 26, .33);
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .cost-value {
+            color: #ffc18f !important;
+            font-size: clamp(23px, 3vw, 30px);
+            font-weight: 800;
+            letter-spacing: -.02em;
+        }
+        .cost-disclaimer {
+            display: block;
+            margin-top: 10px;
+            color: #bac6d7;
+            line-height: 1.6;
+        }
+
+        .ai-analysis {
+            color: #e6edf7;
+            line-height: 1.85;
+            overflow-wrap: anywhere;
+        }
+        .ai-analysis h1,
+        .ai-analysis h2,
+        .ai-analysis h3,
+        .ai-analysis h4 {
+            margin: 22px 0 10px;
+            color: #ffab70;
+            line-height: 1.35;
+        }
+        .ai-analysis h1:first-child,
+        .ai-analysis h2:first-child,
+        .ai-analysis h3:first-child { margin-top: 0; }
+        .ai-analysis p { margin: 0 0 14px; color: #e3eaf4; }
+        .ai-analysis ul,
+        .ai-analysis ol { padding-left: 24px; margin: 10px 0 18px; }
+        .ai-analysis li { margin: 7px 0; }
+        .ai-analysis strong { color: #fff; }
+        .ai-analysis blockquote {
+            margin: 16px 0;
+            padding: 12px 16px;
+            border-left: 3px solid #ff984f;
+            background: rgba(255,255,255,.045);
+            border-radius: 0 10px 10px 0;
+        }
+
+        .results-actions { display: flex; flex-wrap: wrap; gap: 13px; margin-top: 25px; }
+        .home-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 12px 22px;
+            border: 1px solid rgba(255,255,255,.23);
+            border-radius: 13px;
+            color: #fff;
+            background: linear-gradient(135deg, #ffad69, #f26c25);
+            box-shadow: 0 9px 25px rgba(255,112,40,.2), inset 0 1px rgba(255,255,255,.3);
+            text-decoration: none;
+            font-weight: 750;
+            transition: transform .22s ease, box-shadow .22s ease, filter .22s ease;
+        }
+        .home-button:hover {
+            transform: translateY(-3px);
+            filter: brightness(1.06);
+            box-shadow: 0 13px 30px rgba(255,112,40,.3), inset 0 1px rgba(255,255,255,.35);
+        }
+        .home-button:active { transform: translateY(0) scale(.98); }
+        .home-button:focus-visible { outline: 3px solid rgba(255,174,117,.55); outline-offset: 3px; }
+
+        @keyframes resultsEnter {
+            from { opacity: 0; transform: translateY(13px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes resultCardEnter {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-section:nth-of-type(1) { animation-delay: .04s; }
+        .result-section:nth-of-type(2) { animation-delay: .08s; }
+        .result-section:nth-of-type(3) { animation-delay: .12s; }
+        .result-section:nth-of-type(4) { animation-delay: .16s; }
+        .result-section:nth-of-type(5) { animation-delay: .20s; }
+        .result-section:nth-of-type(6) { animation-delay: .24s; }
+        .result-section:nth-of-type(7) { animation-delay: .28s; }
+
+        @media (max-width: 620px) {
+            .results-nav { align-items: flex-start; flex-direction: column; padding: 14px 18px; gap: 10px; }
+            .results-nav-links { gap: 17px; }
+            .results-shell { width: min(100% - 24px, 960px); margin: 28px auto 45px; }
+            .result-section { border-radius: 17px; padding: 19px; }
+            .results-actions { flex-direction: column; }
+            .home-button { width: 100%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .results-shell,
+            .result-section { animation: none !important; }
+            .result-section,
+            .home-button,
+            .results-nav-links a { transition: none !important; }
+        }
+
+        /* Results page visual refinement */
+        .results-shell { width: min(100% - 36px, 1000px); }
+        .results-hero {
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 25px;
+            padding: clamp(24px, 4vw, 38px);
+            border: 1px solid rgba(255,255,255,.15);
+            border-radius: 25px;
+            background:
+                radial-gradient(ellipse at 90% 0%, rgba(255,145,76,.16), transparent 42%),
+                linear-gradient(135deg, rgba(44,91,145,.32), rgba(255,255,255,.055) 58%, rgba(255,255,255,.025));
+            box-shadow: inset 0 1px rgba(255,255,255,.14), 0 22px 55px rgba(0,0,0,.2);
+            backdrop-filter: blur(25px) saturate(145%);
+            -webkit-backdrop-filter: blur(25px) saturate(145%);
+        }
+        .results-eyebrow {
+            display: flex; align-items: center; gap: 9px;
+            margin-bottom: 15px; color: #ffab70;
+            font-size: 11px; font-weight: 850; letter-spacing: 1.8px;
+        }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #65d6a1; box-shadow: 0 0 13px rgba(101,214,161,.75);
+        }
+        .results-hero .results-heading { margin-bottom: 9px; }
+        .results-hero .results-subtitle { margin-bottom: 24px; }
+        .hero-summary {
+            display: grid; grid-template-columns: 1.4fr 1fr 1fr;
+            gap: 12px;
+        }
+        .hero-summary-item {
+            min-width: 0; padding: 14px 16px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 15px; background: rgba(4,13,27,.34);
+        }
+        .summary-label {
+            display: block; margin-bottom: 7px;
+            color: rgba(207,220,239,.62);
+            font-size: 10px; font-weight: 800; letter-spacing: 1.1px;
+        }
+        .hero-summary-item strong {
+            display: block; color: #f7f9fd;
+            font-size: 15px; overflow-wrap: anywhere;
+        }
+        .hero-summary-item .severity { font-size: 12px; }
+        .result-section { margin: 15px 0; }
+        .section-kicker {
+            margin: 0 0 7px; color: rgba(255,171,112,.78);
+            font-size: 10px; font-weight: 850; letter-spacing: 1.45px;
+        }
+        .result-section h2 { margin-bottom: 13px; }
+        .vehicle-details {
+            display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px 24px;
+        }
+        .vehicle-details .result-item {
+            margin: 5px 0; padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,.075);
+            border-radius: 11px; background: rgba(4,13,27,.2);
+        }
+        .transmission-pill {
+            display: inline-flex; padding: 3px 9px;
+            border: 1px solid rgba(255,161,99,.27);
+            border-radius: 999px; color: #ffc18f;
+            background: rgba(255,145,70,.09); font-size: 12px;
+        }
+        .symptom-card > p:last-child {
+            margin: 0; padding: 16px 18px;
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius: 14px; background: rgba(4,13,27,.28);
+        }
+        .prediction-card {
+            background: linear-gradient(140deg, rgba(255,145,70,.105), rgba(255,255,255,.06) 55%, rgba(255,255,255,.035));
+        }
+        .prediction-card .prediction { font-size: clamp(18px, 2.5vw, 22px); }
+        .cost-card { border-color: rgba(255,166,103,.25); }
+        .cost-card .cost-value { margin: 6px 0 0; }
+        .answers-card .result-item { padding-top: 5px; }
+        .ai-card {
+            background: linear-gradient(140deg, rgba(39,104,166,.17), rgba(255,255,255,.06) 58%, rgba(255,255,255,.035));
+        }
+        .ai-analysis {
+            padding: clamp(14px, 2.5vw, 22px);
+            border: 1px solid rgba(255,255,255,.09);
+            border-radius: 15px; background: rgba(4,13,27,.24);
+        }
+        .results-actions { align-items: center; }
+        .results-actions form { margin: 0; }
+        .results-actions form .home-button { font: inherit; cursor: pointer; }
+        .results-actions a.home-button:nth-of-type(1) {
+            background: rgba(255,255,255,.09);
+            box-shadow: inset 0 1px rgba(255,255,255,.1);
+        }
+        .results-actions a.home-button:nth-of-type(1):hover {
+            background: rgba(255,255,255,.14);
+            box-shadow: 0 12px 28px rgba(0,0,0,.18);
+        }
+        @media (max-width: 620px) {
+            .results-hero { border-radius: 20px; padding: 22px 19px; }
+            .hero-summary { grid-template-columns: 1fr 1fr; }
+            .hero-summary-item:first-child { grid-column: 1 / -1; }
+            .vehicle-details { grid-template-columns: 1fr; gap: 0; }
+            .results-actions form { width: 100%; }
+            .results-actions form .home-button { width: 100%; }
+        }
+
+    
+/* AutoFix AI visual refinement */
+
+/* Results page: add a subtle diagnostic scan atmosphere without changing report content */
+body { background-attachment:fixed; }
+.results-hero {
+    isolation:isolate;
+    background:
+      radial-gradient(ellipse at 92% 8%,rgba(255,145,76,.2),transparent 34%),
+      radial-gradient(ellipse at 6% 100%,rgba(48,129,205,.16),transparent 42%),
+      linear-gradient(135deg,rgba(34,82,132,.34),rgba(255,255,255,.055) 58%,rgba(255,255,255,.025));
+}
+.results-hero:after {
+    content:"";position:absolute;z-index:-1;right:5%;top:16%;
+    width:180px;height:180px;border:1px solid rgba(130,190,239,.17);border-radius:50%;
+    box-shadow:0 0 0 18px rgba(130,190,239,.035),0 0 0 40px rgba(130,190,239,.025);
+    pointer-events:none;
+}
+.results-hero:before {
+    content:"";position:absolute;right:0;top:0;width:38%;height:100%;
+    background:linear-gradient(110deg,transparent,rgba(255,255,255,.025),transparent);
+    transform:skewX(-18deg);pointer-events:none;
+}
+.results-eyebrow,.results-heading,.results-subtitle,.hero-summary { position:relative;z-index:1; }
+.result-section { border-color:rgba(173,204,237,.16); }
+.result-section h2 { letter-spacing:-.35px; }
+.vehicle-card { background:linear-gradient(135deg,rgba(38,91,145,.2),rgba(255,255,255,.045)); }
+.action-card { background:linear-gradient(135deg,rgba(255,145,76,.09),rgba(255,255,255,.045)); }
+.cost-card { box-shadow:inset 0 1px rgba(255,255,255,.13),0 18px 42px rgba(0,0,0,.19),0 0 28px rgba(255,145,76,.045); }
+.ai-card { border-color:rgba(105,174,232,.24); }
+@media(max-width:620px) {
+    .results-hero:after { width:110px;height:110px;right:-25px;top:6%; }
+}
+
+
+
+        /* Results hero diagnostic HUD — isolated to this page's illustration. */
+        .results-hero-top {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr);
+            align-items: center;
+            gap: 12px;
+            min-height: 205px;
+        }
+        .results-hero-copy { position: relative; z-index: 2; min-width: 0; }
+        .results-hero-copy .results-subtitle { max-width: 470px; margin-bottom: 14px; }
+        .results-diagnostic-art {
+            position: relative;
+            min-width: 0;
+            height: 220px;
+            isolation: isolate;
+        }
+        .results-hud-ring {
+            position: absolute;
+            left: 50%; top: 48%;
+            width: 190px; height: 190px;
+            border: 1px solid rgba(117,190,245,.19);
+            border-radius: 50%;
+            transform: translate(-50%,-50%);
+            box-shadow: 0 0 0 16px rgba(117,190,245,.035), 0 0 35px rgba(75,157,230,.08);
+        }
+        .results-hud-ring-a { animation: resultHudRotate 28s linear infinite; border-top-color: rgba(255,153,83,.6); border-bottom-color: rgba(117,190,245,.4); }
+        .results-hud-ring-b { width: 145px; height: 145px; border-style: dashed; animation: resultHudRotate 38s linear infinite reverse; }
+        .results-hud-sweep {
+            position: absolute; z-index: 1; left: 50%; top: 48%;
+            width: 220px; height: 220px; border-radius: 50%;
+            transform: translate(-50%,-50%);
+            background: conic-gradient(from 0deg, transparent 0 76%, rgba(87,177,255,.02) 82%, rgba(87,177,255,.2) 89%, transparent 94%);
+            animation: resultHudRotate 7s linear infinite;
+            mask: radial-gradient(circle, transparent 54%, #000 56%, #000 58%, transparent 60%);
+            pointer-events: none;
+        }
+        .results-hud-car {
+            position: absolute; z-index: 2;
+            width: 100%; height: 100%; inset: 0;
+            overflow: visible;
+            animation: resultCarFloat 5s ease-in-out infinite;
+        }
+        .results-car-body { animation: resultCarGlow 3.4s ease-in-out infinite; }
+        .results-car-accent { stroke-dasharray: 420; stroke-dashoffset: 420; animation: resultLineDraw 2.1s .4s ease-out forwards, resultAccentPulse 3s 2.5s ease-in-out infinite; }
+        .results-car-ground { fill: rgba(59,151,224,.08); stroke: rgba(89,179,246,.55); stroke-width: 2; animation: resultGroundPulse 3.5s ease-in-out infinite; transform-origin: center; }
+        .results-car-wheels { transform-origin: 320px 195px; animation: resultWheelGlow 4s ease-in-out infinite; }
+        .results-engine-marker { transform-origin: 139px 140px; animation: resultEnginePulse 2.2s ease-in-out infinite; }
+        .results-hud-label {
+            position: absolute; z-index: 4;
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 11px;
+            border: 1px solid rgba(126,190,244,.25);
+            border-radius: 12px;
+            background: rgba(8,24,43,.83);
+            box-shadow: 0 8px 24px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.08);
+            backdrop-filter: blur(10px);
+            animation: resultLabelFloat 4.5s ease-in-out infinite;
+        }
+        .results-hud-label i { color: #ff9b55; font-size: 20px; font-style: normal; }
+        .results-hud-label b { display: block; color: #eaf4ff; font-size: 8px; letter-spacing: 1px; }
+        .results-hud-label small { display: block; margin-top: 3px; color: #aabbd0; font-size: 9px; }
+        .results-hud-engine { left: 0; top: 35px; }
+        .results-hud-cost { right: 0; top: 45px; animation-delay: -2.2s; }
+        .results-hud-status {
+            position: absolute; z-index: 4; right: 8px; bottom: 2px;
+            color: #79dcb4; font-size: 8px; font-weight: 800; letter-spacing: 1.2px;
+        }
+        .results-hud-status span {
+            display: inline-block; width: 6px; height: 6px; margin-right: 5px;
+            border-radius: 50%; background: #65d6a1;
+            box-shadow: 0 0 10px rgba(101,214,161,.8);
+            animation: resultStatusPulse 1.8s ease-in-out infinite;
+        }
+        @keyframes resultHudRotate { to { transform: translate(-50%,-50%) rotate(360deg); } }
+        @keyframes resultCarFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        @keyframes resultCarGlow { 0%,100% { opacity: .88; } 50% { opacity: 1; } }
+        @keyframes resultLineDraw { to { stroke-dashoffset: 0; } }
+        @keyframes resultAccentPulse { 0%,100% { filter: drop-shadow(0 0 2px rgba(255,152,79,.3)); } 50% { filter: drop-shadow(0 0 7px rgba(255,152,79,.9)); } }
+        @keyframes resultGroundPulse { 0%,100% { opacity: .45; transform: scaleX(.96); } 50% { opacity: .95; transform: scaleX(1.03); } }
+        @keyframes resultWheelGlow { 0%,100% { filter: drop-shadow(0 0 1px rgba(111,190,255,.2)); } 50% { filter: drop-shadow(0 0 7px rgba(111,190,255,.7)); } }
+        @keyframes resultEnginePulse { 0%,100% { opacity: .65; } 50% { opacity: 1; filter: drop-shadow(0 0 7px rgba(255,152,79,.9)); } }
+        @keyframes resultLabelFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        @keyframes resultStatusPulse { 0%,100% { opacity: .65; box-shadow: 0 0 5px rgba(101,214,161,.45); } 50% { opacity: 1; box-shadow: 0 0 12px rgba(101,214,161,.95); } }
+        @media (max-width: 760px) {
+            .results-hero-top { grid-template-columns: 1fr; gap: 0; }
+            .results-diagnostic-art { height: 190px; max-width: 500px; width: 100%; margin: 0 auto 10px; }
+            .results-hud-engine { left: 2%; top: 5px; }
+            .results-hud-cost { right: 2%; top: 8px; }
+            .results-hud-status { bottom: -2px; }
+        }
+        @media (max-width: 420px) {
+            .results-diagnostic-art { height: 155px; }
+            .results-hud-label { transform: scale(.82); transform-origin: top left; }
+            .results-hud-cost { transform-origin: top right; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .results-hud-ring-a, .results-hud-ring-b, .results-hud-sweep,
+            .results-hud-car, .results-car-body, .results-car-accent,
+            .results-car-ground, .results-car-wheels, .results-engine-marker,
+            .results-hud-label, .results-hud-status span { animation: none !important; }
+        }
+</style>
+<style id="autofix-shared-navigation">
+/* Shared AutoFix AI navigation — synchronized across all templates */
+.autofix-global-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    width: 100%;
+    padding: 6px 0;
+    background: linear-gradient(180deg, rgba(5,13,24,.82), rgba(5,13,24,.18));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+.autofix-global-nav {
+    width: min(1600px, calc(100% - 9.4%));
+    min-height: 66px;
+    margin: 0 auto;
+    padding: 9px 18px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 24px;
+    border: 1px solid rgba(174,205,237,.19);
+    border-radius: 22px;
+    background: linear-gradient(110deg, rgba(15,37,61,.82), rgba(12,23,39,.76));
+    box-shadow: inset 0 1px rgba(255,255,255,.07), 0 12px 34px rgba(0,0,0,.14);
+}
+.autofix-global-brand { display:inline-flex; align-items:center; width:max-content; text-decoration:none; }
+.autofix-global-brand img { display:block; width:146px; height:40px; object-fit:contain; }
+.autofix-global-links { display:flex; align-items:center; justify-content:center; gap:clamp(20px,3vw,48px); white-space:nowrap; }
+.autofix-global-links a {
+    position:relative; display:inline-flex; align-items:center; min-height:42px;
+    color:#c5d0df; text-decoration:none; font-size:13px; font-weight:700;
+    transition:color .2s ease, transform .2s ease;
+}
+.autofix-global-links a::after {
+    content:""; position:absolute; left:0; right:0; bottom:1px; height:2px;
+    border-radius:3px; background:linear-gradient(90deg,#62caff,#ff9b50);
+    transform:scaleX(0); transform-origin:center; transition:transform .22s ease;
+}
+.autofix-global-links a:hover { color:#fff; transform:translateY(-1px); }
+.autofix-global-links a:hover::after,
+.autofix-global-links a[aria-current="page"]::after { transform:scaleX(1); }
+.autofix-global-links a[aria-current="page"] { color:#fff; }
+.autofix-global-cta {
+    justify-self:end; display:inline-flex; align-items:center; justify-content:center; gap:18px;
+    min-height:43px; padding:0 20px; border-radius:14px; color:#21150e;
+    background:linear-gradient(110deg,#ffb65f,#ff762c); text-decoration:none;
+    font-size:12px; font-weight:850; white-space:nowrap;
+    box-shadow:0 8px 22px rgba(255,119,45,.18), inset 0 1px rgba(255,255,255,.35);
+    transition:transform .2s ease,filter .2s ease,box-shadow .2s ease;
+}
+.autofix-global-cta:hover { transform:translateY(-2px); filter:brightness(1.06); box-shadow:0 11px 26px rgba(255,119,45,.26); }
+@media(max-width:850px) {
+    .autofix-global-nav { width:calc(100% - 28px); grid-template-columns:auto 1fr; gap:10px 16px; }
+    .autofix-global-links { grid-column:1 / -1; grid-row:2; justify-content:space-between; gap:12px; overflow-x:auto; }
+    .autofix-global-cta { grid-column:2; grid-row:1; }
+}
+@media(max-width:520px) {
+    .autofix-global-header { padding:5px 0; }
+    .autofix-global-nav { min-height:unset; padding:8px 10px; border-radius:17px; }
+    .autofix-global-brand img { width:118px; height:33px; }
+    .autofix-global-links { gap:18px; justify-content:flex-start; padding:0 3px; }
+    .autofix-global-links a { font-size:12px; min-height:36px; }
+    .autofix-global-cta { min-height:38px; padding:0 12px; gap:7px; font-size:11px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .autofix-global-links a,.autofix-global-links a::after,.autofix-global-cta { transition:none; }
+}
+</style>
+</head>
+<body>
+
+<header class="autofix-global-header">
+<nav class="autofix-global-nav" aria-label="Main navigation">
+<a class="autofix-global-brand" href="/" aria-label="AutoFix AI home"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJIAAAAoCAYAAAAVKqOdAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAAdi0lEQVR4nO2cebAdV33nP79zTnff9W2SLGuXbHmRZOMII8myMYptsLEVZ7PLDkwWqAKSyuJkwjJFTSZMCrumBmqmAklqGEIl1EASsCsEAgNTwQYP3gAreBNgbNnad+m9p/fu0stZ5o++9+o97R5MglP6Vp3b3be7T3ef8+vf/muZN38VKA2AB0CBEjyKIAqPwgvlHumtnAYSVDjjftGIDzhvJYSAViAqIAFCcIgPeBxlLx4ZdOcJoVwPwQ/66/93fNud5f7OuBsV1KxtL/40R57HiTD9FY8ioLCqXHoUhfUMjwyHufPmMjw8wticsTN2duJEMGNbAcYkdLtdpqYmQ7fbYdu2FwCPiEeCSBAHPtAn6fN47UDmLViNxxBQpC5QHRoOmQ1U6k0uWnERFy5cxHTrGFEU0Wl3ztxZj3AGXMP3uUiAoKhEMUorlNKIVtSHmhw8uI+tzz5Dd2pCcDnD9QSFJ+200bGmT1TnOdJPNwaE5MQQompwGJatvIyLVl7MVLvN1NQUWZaRd1OyLDunTkPwPXEVUL2liCAiGKXRWhNMRH14jGazxmizxvPPPMWu7T+SivJUkwhCTm7zGX2eJ6SfZhgpmQUehdYxi1dcwkWXr2Hv/gO0pycYn5igXqvRbrUxWp++pxmDHnqciOAGhNT/z4pCe0XwnvH9BxhL53Ds2DFWrlpFpHzYv/tlKdIuUTL7WiLSI8jjXK//36uF84Tz/w/jRGF7bcGSFVyy6gq279zN0YlxJHjiqIJzEFcSgg+zOEIfEoCZirgCFcAjBIEQyibe4QlAQILFmJh9+/cy2qxRjRSXXL4asGHXyy9I2slJYsV5fem1AeN0RKEV1eE5Yc3aq9m+fQ9HDu9HJBCCQVAEB4KCEMpt8YTg8cENxJcAGuFUdpvviTVUyU08EFyB4KglQpG12bVrmrQzh0uvXMuxrg3tqSP4fFp0OK5nzeRAImrAlY5jNhcbcMb+dn/lJM5TbsuJxsJ5nDOUSioh94GFS5cxcWyaLM8BjwRX2m6D0T8+yELJhVRQJ1tqPfgzewrKfrxD+4KAwxFodbpMtrosvfgSCi+zrnkeP91QNs8liathxYoVHDx4kLTbLt987/FS6g09bxIqMGPZV04V9Kw+J4pCKQoNTtE7vxRzp2qDm+htT7emGT86ztjoGNVqrRSLvYaSwbLPhfr60quFIH5WO49zh8rznEWLl1CkBVOTE+R5OrB+ZiqyITgClhB6rSc2JMywhsTjlcWLBWx5gRkEczbFWIli3759TE1NsXjx4lftIc/jJw+VJAkXXrCYPbv34VyO8+msA0qx4yj1CF8SVHB45Xv/A2LRwZK2JpB8mnpsufTiRUTmuLXlfekSwIdZBNV3C4gIRVEgSpicnGT+hfPLK0qf6x1vQdQM0elP3+Q07Zxxhr7PqZ0b1Ixjw2tUnKsQAnFcoSgciEeCR7xntn5SKtf40vNcKtlF+b9YFBZNznBVUQ0pv3DTGzm6+yVCnpWCL4qI4vjsIRYRlCjyPCcyCWfUkf6NKcYl537tPpMKPlCrNciyArzrcRwh9F75k4SReBQgeLzKQeUocjQppjvJ2osXc+lokzBxGO09hXOkaZc07eKCJVBaeqcSc0orRIR2p02SJANOFZSU+hbnnQE/CfR14B8HBiCOY6w92Ss8e6p7YiGACj0xJyVBCZaK7zDHtPitzRs5umcH1y5tMC5VDtiIQy3LVOogzDazT1RolSgkgM0KdM/5GSitxFPjlT+8UorCWozWp9XZRGQQ3vlJQ/UfsDcWAihfEOHQWKQ3Zv0Aev8cL6VxA6CDRQVwYnrGjR+cG0ThMFgxhN7xkc+RGWPnRCE6xnpfcvrevfhXwCENlEpw4e1Jpx13Pnqkf1zapVqpUK83WLpiCeIdc+sN4smX+ZWrxljlt6Pm5Lz57W/iiB7imQn4k888iI5r+KxAewW+RyQqEMQfV9aD7/mrPDKYSNVzYfZ+Q+jNcaDvIRgo9CFQrdaYnp5GiRBcSTjOOer1OkWeo5SmcF1MZIBSL4uiCOcd3pcE5rwDAV8EvHdEJsJEEXmREkIgjiLUmbz85cOhetzVaIM2GhGFLQqSJME6i/cebQxGGVCC9WDTNg3pUg1dqrYbdOhPNmQB2l0YbRrSQtE2NQnBMc/kQWvF/ilLvdmUmrahSk46lSIxpKoiLWq0Q0yRZTSjlJGKhOAKUi9M2khUfRSNAglIT/d1IudMTEbU7PddUVphgwQO6UtuT7fbpl6pct99H+bGTWvwAjaFhoDf9zzT3/48lc5ehiPBhxbjReCuX3w7+qJ1/O4f/RfEOyTEqOBPeYP9t1PCmbjQ6SGiuOWWW8J9993L0FCVYEErqEbwtw98jXe9613SbDYHzsz7778/rFmzhtHRKiHAN77xCO945zulSFNuuOGG8Im/+ARJkqB1mSSxa9d2li1fTq0qFMXZ7+eBB77Ie9/7PsmyDF8EvvCFvw/XXLOu75clTUsx/zef+V/80R//ZxFtcHlKpS788e/9VviZRUNUXEpf+CSNBtPtLgTF7vFp/u6fHgnvfOdvsDDuYJTm+/vafOZz94d73v0OGlHBWGzxKL6/azL8ycf+iu1HjsmVK5eHe3/vVxmrggsB1ZjD5x7cEj51/1fFqpggCt13zwR1zhOh9IwjS+vqOEt3zNZlarUad9z5y9zwpjVkXchaUBPwnSO8+IMt5NIgVBfR8oa9rZQ5azZRDC/h+o3r+cP3/Dq65z5QPi/bKcItswmj1I9Cn9h7PiQlglInP2Gn3WbTpk0MDVWJNdgCtIFWBpdffjkLFizAe49SCmsdxkSMjlbxHrpdjw+h5FDGMDU1RZ7nKKXQGoo8Z2JiAiUlEXl/9maMwRYFH/jA+8OOHdvDunXryHNHUZREJCLEseHXf+3X2Lp1a9i4cWOoVCrkeU7dKObQYn6YYr7rsMROscQeZbUcZTGHqbd20+wcYDg7iDq8jVpnH83iCK29L/KNr/0DDbE0iglqnX1cNKK4/dpVLEq64fpLxrh8OKPR2sk8ppjev4MnHv4m1itSVaOth+ioBqmq4NS5izYlIjhXBlfPFh03xnD77bfT6cLWrdvZvPkurrv+Zu7+lV/lox/7BH/9xa/zV199GDd3Bd/b2+Ln3/V+/vcjTwNw0/XXzLBMSuWuDLOUy3I99NZDuT6DVk7nKZ/ppxIRrnrd6/AOjk2XfqxWK+A9LFiwgJvf8pbyDnQ5QHmR0+3CsWNdjFFEUUQcxxTWUq1WUUqTJIpKBUQJtVoNraHbzRHhrO3Y5DHu+f17wh/8wT1oralWIY41cQxJooljhQhoYxgeHuLjH/84a9euDUopjBIilxG7Nip08cGRd1JSXcNVxnCmQqw8TUmZX1cwdZjQncYo+MKXHuVHL75E3pqk7rvU8qPccMUSlibwS9dfyUgxzgWJpdvu8Pm//yJ7Dx0RHcWljjVwr7wyC1Idj6qXM6VgMJFF4UmSBGMi0jRl6eIlrFwxwvAwfOFL/8DRYy26ocbeiYTnDwgPfn8n+YUr+faRwCf/z9PszWt85RuPA4rVly9j1ZorCSiUijg2OV0SS8+v1G9+xrLvMwKFiGa2PwkSYwjB4ooMTeBtd98VFsyfhyssldjQzTpEkRBFMDJS4Q3rrsbaHO9KYnW5pRJDo1bFqDJWGFwvBcY6Op02IUCeg9aarz/4IIsWLZWLL75Yli5dLo88+jh9hu09PP74t1m0aIksWLhYFixcLH/8oQ/J5s2bMQbiGJyD3bv3cccdb2PBgqV84YEvUolBqfIe582dw913vw3nHM47kiSBSNMxgf/59YfY+N4/Z937/pxr7vk4v/vfHsDGw6VlGyzVWpWRufM50vUwMsTnv/Yt4sYI4nLm14VlTc/mDUtYmGSYdJxut8uLh1O++dwe2lKn8AodLLFPiX2KsR1cbilyi3clZcRxBaNjbOGJTIL3HuccWZahRFQ4nfXSqNd7CnZGUVhuvfVmGjU4tN/x2LceZbhWxTvBRUNk0TAtqbDkdev51D9+i+0tha6P8tA3H6HwgU4O6zdeS2Y9Kq5QrTcJXgYpJoM2IKqzW2R5kaKUxjuP9471G9ZjoggRhTHw2KOPMTk5RVGAtbBhw3riOMY5i3X2lH1659CvgKWfCb//+/eElStXEhmYmsqwFj73uc/zyCOPEscxH/zgB3n22R+RVCCJynPWvWEdkTGE4MiyLtoorMsRrTB1yBB0lOBFofCYUDqDBUu728VU6hyzmi0v7uXJH+6mkJi8NcHcSuBnX38pQ8YCnkwqfObL36StR6SdeQiOKOREIS81MqWoVCoopXHOli+38+R5ThxHZFlGCKG3HaOk56M5UYwEAYIjTzNcsDTrVa7beA1T07Dln59keuIwVe+oCdgiwwbHxcsv5rlnf8gPd+0nGRlFh5yiO8XDjz/JZA633X4HXkUcPtaCuEKQ2aLppEmV2Z5ikTCrWetI05RKpYJ1juuuvZYkKbMwjx1rs2XLFpx3RFHJMRYsXMitt90axsbmYLQ5/YVfJSxatAhjDFkOWisOHTzCiy++gPflW5zlXbY+txXrYXIqJ45hwcIFbNq0KYQQSGJDaHcYM4Z333oTX7n3D3n84x/gS/e+h3dsWknDT6NdVnKRUCAuQ0lE7g0Hjlnuf+hJDqQRysRUtOfSi5ZSq8T4uMmjz73E/31uB9MhRiSQiCXxKTrYnrsgJvOe3BZ4ARPHdLIUFWly51BRabU2Gg1sUWCCP7VzEGB6ehprc4ZrVS6YM8LypcPUKnDk0AGGGnXedvedrNtwHV2l0OJJ8nFqFcWmX7gbogrffuJ7fOmLX2b7zr2sDzBvvuKyy1aye8cBsm7KiS++lzIRpM+LShdAafj3dbhQ7kBC6f/yXsiLnN/+7d8OFy5YQBSVomjv3n18+tOf5sYbb2TO2AYqFSgKw6ZNm/jKl79Mms4OBf0kMH/+fBo16GaQJKWLodVqMzw8TFFYJDjyIsU5T+4yQiYgOY2hhBAKssJTi4Qit8QViCuBTtGiaiCiQxRSjC8G2TORVrgiQ5k6w3Pn88/f284Prv4RK9Yuxna7uDQlboyyb7zDw489Sa3RlCwE4jhGB08IBaJ8mS2L4Z3v/I2wccN6ms0m27a9yIc/fK9kWYbWine/+z3huo0bmJyY4JN/+ZfHbXDXFyl9wvJlCUCjWqPIU259682Ih7QD33roIfK0w86927nq6hWse/0y1q9bwdoNV3PZVWvZcO0G1q+7ip3b9zPdyvnOd54k0uALePMN12HzFlqXuUSiZlhms5pCe9DBo4NHeTdIbekbBZHWuNxjtOYtb34LjWpCt1VQjeHQgQMA7N69GxGYni7QAhvesB6Folmvz8gigCzzuNwR6RibWapJDdWj9L6pr9CIaIxJUCo6RZhGlf/12oH9B2j10txFoFatEUKg1WoDkCQJqlfBMzraJEoK4kpKreGoNISuTZm2no4xHAEOqBp7dZMjtXm0amUhRnAFTjUodINuu43yDl842sfGuXHDUq65YjmhSHFFTlKJCa5gbGyYX7j9VprGhrhoYRRYX45xTIHxGY2qYc2q1VTrDY5OTDI8OoeVKy8NWhm0Lq1RZSKCMhTOYTxe/GlYUpmw5meJn1oFfvGXfpHxI4fY/PNvJbOOWq0cjH7qSP/wW267le07d3Hb5lupxOC6oEgRySGogad1Jjx9MVvKbeVL6222RVl62dNuSrVaZe3rrwrLVyxHaVBaYy3ceNP17NjxI1yPvTWbEZ2WZdGihWzefFt44IEH5NChQ2jdy94UxdKly3DWUqvV8c6jlSbPPVFUKvjWWbQ2OGeJTNTT5Xp35MtEur6xAHD48GFCKPP5RGB4pMlNN93IN7/5jTJTwhesufIKlFF0Oh10ZNmzdwcPPPD3rP2DX6U2f5jYdSiccP8/fpUvPPIyx7zQ8kJTeW5fvZjgInwwBGK8axPpQKJyRhuKu37uzYw2YkI3pxsi9u3az8KlKxBRXHbREq69ciVf/vYP8VGFgMGrgBKNDoFLV14URsaG2bF9B0orLrjgAlatWsXTTz1FrV5Fm5KgjNEYo2d7BYOcbGaXTsLSXPcWuh24+eab+Nu/+ywbNq5D6VLHsmGGbtXr5+Zb1vKVr32CzZtvIMs9IgWoHCQFsZxbiMP3wgQeFfws31Mcx6RpyqZNm5g7dy6ddkEcKfLCk6Yea8FoiHuK7NCQwRjFm65/E8EHDhzYT7vt6XYtQ3VYumwxv/M7vxOyLOOuu+9i2bK5GKOIYzh6dJKtW7cOFM/uOYjG73z3O7Smp3GuJLQkgc2bf45rr72OIs/5yEf/K1dcuZosc1QqNULQPPf091HGEFeaWOU5MnGQRHuSpMqhLuTNZUwUI3J0KqZQozhfRQWFCYKuVBHlGKt2ufX6K7jyksVMT7dJVY1DecLjP9jNtIsJAapYfm7T1ayY1wjeFqXpHw/TlSpeRay9eh3GxHTzjO07dzI0NMTqK9ZQH2qS2wLXqzX0vZdH+d7bM5OAjushxxPaoKyjFCA2EJmIzIKOFe0MOnnpxveA7S8DTLUgTiBOFEhpXSAW7y3Oe5zzeF+20wVzT0IvFpQkCbV6jeuuuw7T0xPStKBWVcSRGnADTTmRRVFyhlWrV1NvNLj33vvkpZdeRilF7krO9N73vZcjR3eFt/3K7WQ5RFFptm/dupWvfvVr4l3pEmm3W2ilUKp3DV36p7RWaFW2Bx98SP760389SGdXAgsXzuNLX7qfl19+mTvvvINut4tSmlary0sv7OA/vP8/yfQxS3s6x+ZCo9okTzMy65i2sH/KikuG8UlTfKhAMOhQqgBDtQpSpFxYybnrlmtoH91PtdZkigYPPbOTh7fuYdJXcUGIXJfVC5rcsmE1dZXhii7KaKwHdMLFl1yKUoo1a9bwxuvfSJ7njI6OsmjhopDnOc46nLU4Z3HWYrz3VCoVnHODjOcyoKdKiyPLiI1G0KQdGKqX+sSu3fv57x/7xCBQCDMT10qnY+HavPd9v8fihXMZm1Mj7aZ450nTlEhHpRodwkAUhhBQSpFlWRnvOg36hJ1lGZs2bQpLliyhsIF6MyLL4ZHHtvDLd/yyVEyFwhb86Z9+LPy7t/08rU7pz1mzZjV33nlH+Ju/+Vv51Kf+kg996EMYUwMF1nrSXOFcGV7xAgf2T/AXf/4/MLoUZ3lmGR4aRZuo5/UG60CpCKUM/SfKiw4f+chHpVqthre//e2MjNQRgciAbkQYgSiqUI/hBz/YxW1vfavUTYRWdVG+HqqqRiQpXsWEkBBVa+IihZNACILCUo0MPp/CSsBO5wwBt167hhXNgG51yXXErqnAV57cxvjRwBPP7+GtVy5gNIHYt7j7xqv55+f3hMe2HRaVR0Qq4c677wpzL7iQEAJ/8Wd/xuTkJL/5nt9kdGiYazdu5KVtLxBpTV7kaG1K85+gyLICY042hzvdDtYGtI44Oj5OtQKRgtEhxc6de/juU8/y3aeeZcv3Tt2eefaHTIxPU6/X6LQ98+aN0mqlNBujaB2d5Ix0ztEn7CLPT7qfE5FlGVe+7kqSJME7hwDOep544nG89xS2DJA+9tijHDrSQamSu0QRbNiwgaGhIT772c/KmjVr5Kmnnjmp/6mpLn/28U/y+te/Xh5++GEBZhUblDG7UmSJlEHumc9UrVYBuPfD98rrXneVPPHEFqII0qwkPOshTVPe8a57uOXmWyXtWsTHKF/BqSHGGaVdX854dAFZ9UKsVAZV0E4MeXWMfUVMu7mUdnUBeTzKG9/8s/zsW+/AJ3MpmkuYUPN4bn/GM3vaHJGmfPaftnAwjLDfDeObi2hcsIQ3b76dSqVC1u0QG2HZ4kVEWnHwwEGOHjnKc889J612C1GKC+fPB2ZnjFjnkOEl6/mZTbeFbbt2YTvHevpIqVxW44ism+JtzsIF8/jYR+7j8pULOHqow7//wAfY8sPne6kMpZUS+hmTPWtGK8XG9eu4797/yPBIxIsv7uT97/8gu3YdxpiEws0WY7ktUEoxNjbGJSsWseWRr4sOxwlqkBEg/epbN6uapVqtDsz6fvTf2tLBmCQJSisOHz5MrVZHa0VRFBhtBgQX+rG2KMI5XyqepnR4zq5W6d2GEoIP5EVOZKJZx3hf3lcUGUIIRCaim6Y0GnXyIqPdmmKoWaebFZioglYVtAiSZlRcTrAtlMlpp+1QrdfESoVUGmQqBhQJQrVIIWtRMQEjKrSzXOpD9eDyjnS77RDHsaQ2UMQNUl++BDpYRiqGkLdREkDHTLqEIggVVYrtrhUKNHFSZWJqGmOiUmT34rLtTouhoSGiyNDpdEs1aHjpG1i14aZw8OgknWPjA7FWzpfDWotRQqzKDElxBUpprHfkWpWBvUGpdl8cKSQofBGo1RKcbaNFSNMuUZQgqkqWHg+f9wsT8yJHK8XChUuYP2eEZ777jVMTUo+YiqLAGIXWmjTrDCbSe0+9XmdqYqrkboUtuZZ35HmOSKnDRHFMu93CmAjvHZVKFefsYFupCK0UrXYLo83AHTATIQSUVqXF5o8bAiKC0uX+LMuITITSiqKwRJEqjRRr6aYpcWUIrQz4QByEyFsKm5Mqh1UKE8VoFeFc6KXi9uanV3yaJEkp7n0vy9U7bHBYX7p1Clugo2hwb9VKjaIo8C5DRHBiiLQi9inB5lgxZUoLepClEUWGapyQpikm0mRZRr1eKwPbWpDK/CtZsXpdqDXn8MJL26jECZXYYGcUAUgvqEpwZdJ/P/FJnVBHNrMGbUaAVrybVXItveoTwYCU6bqIw9qAd3DFFT9D69gku158WjSnEnH9BDk32O6HVPwMZf3EurYTcSJZnGhDnlzCfcbuymsO6u5Od/Dgmy8z/jmesCbheNrO8QiDGvTpzprXcS6WcP/qPc6OKt08M87tf1TkTJiZHKcqkWHiyAHmjA0z3BwasPxTTYLrfSOgbLMDqLMuMDi1f6ETE/h7+2ZmSAZNZMro+0izwYF9e874EK9mqfariX568OlxvEh04LycgSCl9eukN5Ez9pfFqCcXGcwuo5pRwnVazE5a7hPEjMKzc37ewVMZpWhNHpXO1FGWLJiHJlBkXfxZg6anTkw7Vb3a4Ib7YY7Bw/bqx0IMISaJaixeuJCJowdpTx0RegPTx0zF/LWNU7+Ar2WoosgxyvODp7cwZ7hKNVI9UXb6yZoZqT9XnCqaXyb093JfgsHoiBXLlvPi89+nmshZE9/+LeBcxOVrAWWeYZ7iulPy7JZvc/nFS6kmEa7ISy1fa6wPuCADp+FMnJhL5MNsk34mB/E935DuxatsUHQLjwtQrVVZffkqvv/cMxRZW4LPB8HZ02HA3OV4K8O8p6h+KR+XmZzgbFVoM/v9SUz4q91nn+PPKlr9cfrDn7HNhFKhzGmJvKU1flD279rOuqvXkiQJnW5n8E2kMsCoziL/Tw+lNHEcE/Wsh8I5dFTFiaHWaLDumnXs2vUSE0cPlaVOhX1VBuM8/mVgFGV0HTzKB57f+oxMdm1Yv34dL2zbxp49e2g0akweGycyJTEprV6xnuK9I81KC0xpBTrBOsPSZUtZvmQezz77JAd2vywV8Wik5IDOofRMwp15zZ9+sXeiwnu2F+NsHOrMX+j814XMvfCyQYTfiaJAoetjQccNLr30ciq1KkfHj5BlBRPj43jvsdYhWnG8AqXvIAwD38ZMDEx/56hVawwNNUmqQwyPzWeq3Wbbj54mZFOStadoVCJ0gCLN0LFGJMzuI5xCEPUdlCdamidZnrPN3rPjx1OIXykhnQ19QjqR4PrX+dfk4DKy8DK0hBnlR6r0D4WYvBBGRuaE5cuW0RgeYmhohKDKKg7phVTCjCT9cMITnigGnXe9j5FOkXbaHNi9g7wzJd20gwSHUaVOpKX8otuJWSYhnJAee9JX4mZzynMf2NMR1uwbeKUTeWYT/GS8lkW5jCy8bDBC5QCVhX0ERSUZCtYKWZZJXElCq9MVkTJtJI7j4J2XmYPqwkmENGto+mEI7x3iclE2RflS3JUE4BF1/GNdMz9b0+dEs7ndbAIIJ17/PCH9i+H/ARD3Qummy3XzAAAAAElFTkSuQmCC" alt="AutoFix AI"></a>
+<div class="autofix-global-links"><a href="/">Home</a><a href="/diagnosis" aria-current="page">Diagnosis</a><a href="/history">History</a><a href="/profile">My Profile</a><a href="/repair-shops">Repair Shops</a></div>
+<a class="autofix-global-cta" href="/diagnosis">Start diagnosis <span aria-hidden="true">→</span></a>
+</nav></header>
+
+<main class="results-shell">
+    <header class="results-hero">
+        <div class="results-hero-top">
+            <div class="results-hero-copy">
+                <div class="results-eyebrow"><span class="status-dot"></span> AI VEHICLE ANALYSIS · REPORT READY</div>
+                <h1 class="results-heading">Your Diagnosis <span>Results</span></h1>
+                <p class="results-subtitle">Review your vehicle details, predicted issue and AI-assisted recommendations.</p>
+            </div>
+            <div class="results-diagnostic-art" aria-hidden="true">
+                <div class="results-hud-ring results-hud-ring-a"></div>
+                <div class="results-hud-ring results-hud-ring-b"></div>
+                <div class="results-hud-sweep"></div>
+                <div class="results-hud-label results-hud-engine"><i>⌘</i><span><b>AI ANALYSIS</b><small>Vehicle systems</small></span></div>
+                <div class="results-hud-label results-hud-cost"><i>⌁</i><span><b>REPAIR INSIGHT</b><small>Cost estimation</small></span></div>
+                <svg class="results-hud-car" viewBox="0 0 620 280" focusable="false">
+                    <defs>
+                        <linearGradient id="resultCarStroke" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#eaf7ff"/>
+                            <stop offset=".55" stop-color="#78bfff"/>
+                            <stop offset="1" stop-color="#ff9b55"/>
+                        </linearGradient>
+                        <filter id="resultCarGlow" x="-30%" y="-40%" width="160%" height="180%">
+                            <feGaussianBlur stdDeviation="4" result="blur"/>
+                            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                    </defs>
+                    <ellipse class="results-car-ground" cx="310" cy="225" rx="205" ry="17"/>
+                    <g class="results-car-outline" filter="url(#resultCarGlow)" fill="none" stroke="url(#resultCarStroke)" stroke-linecap="round" stroke-linejoin="round">
+                        <path class="results-car-body" stroke-width="5" d="M75 185 L95 139 Q103 119 133 111 L195 98 L250 43 Q263 30 286 30 H388 Q411 30 426 48 L478 105 L526 119 Q547 126 554 148 L565 185 Q568 198 555 201 H66 Q54 197 60 184Z"/>
+                        <path stroke-width="3" d="M211 96 L259 48 Q269 39 286 39 H386 Q400 39 411 53 L451 99Z"/>
+                        <path stroke-width="2" opacity=".7" d="M330 40 V97 M100 145 H530"/>
+                        <path class="results-car-accent" stroke="#ff984f" stroke-width="4" d="M93 163 Q185 144 272 151 H420 Q490 151 545 171"/>
+                        <path stroke-width="3" d="M65 183 L103 187 M527 187 L562 181"/>
+                    </g>
+                    <g class="results-car-wheels">
+                        <circle cx="175" cy="195" r="39" fill="#09182a" stroke="#9ed5ff" stroke-width="6"/>
+                        <circle cx="175" cy="195" r="27" fill="none" stroke="#ff984f" stroke-width="4"/>
+                        <circle cx="175" cy="195" r="8" fill="#8ed0ff"/>
+                        <circle cx="465" cy="195" r="39" fill="#09182a" stroke="#9ed5ff" stroke-width="6"/>
+                        <circle cx="465" cy="195" r="27" fill="none" stroke="#ff984f" stroke-width="4"/>
+                        <circle cx="465" cy="195" r="8" fill="#8ed0ff"/>
+                    </g>
+                    <g class="results-engine-marker">
+                        <rect x="104" y="119" width="70" height="42" rx="9" fill="#ff984f" fill-opacity=".09" stroke="#ff984f" stroke-width="2"/>
+                        <path d="M121 141 h11 l5 -8 h14 l6 8 h7 v10 h-43z" fill="none" stroke="#ffb16f" stroke-width="2"/>
+                    </g>
+                </svg>
+                <div class="results-hud-status"><span></span> DIAGNOSTIC COMPLETE</div>
+            </div>
+        </div>
+        <div class="hero-summary">
+            <div class="hero-summary-item">
+                <span class="summary-label">PREDICTED SYSTEM</span>
+                <strong>{{ prediction }}</strong>
+            </div>
+            <div class="hero-summary-item">
+                <span class="summary-label">CONFIDENCE</span>
+                <strong>{{ "%.1f"|format(confidence) }}%</strong>
+            </div>
+            <div class="hero-summary-item">
+                <span class="summary-label">SEVERITY</span>
+                <strong><span class="severity">{{ severity }}</span></strong>
+            </div>
+        </div>
+    </header>
+
+    <!-- Vehicle Information -->
+    <section class="result-section vehicle-card">
+        <div class="section-kicker">YOUR VEHICLE</div>
+        <h2>Vehicle Information</h2>
+        <div class="vehicle-details">
+        <p class="result-item"><strong>Make:</strong> {{ make }}</p>
+        <p class="result-item"><strong>Model:</strong> {{ vehicle_model }}</p>
+        <p class="result-item"><strong>Year:</strong> {{ year }}</p>
+        <p class="result-item"><strong>Transmission:</strong> <span class="transmission-pill">{{ transmission_type }}</span></p>
+        </div>
+    </section>
+
+    <!-- Original Symptoms -->
+    <section class="result-section symptom-card">
+        <div class="section-kicker">WHAT YOU REPORTED</div>
+        <h2>Reported Symptoms</h2>
+        <p>{{ symptom }}</p>
+    </section>
+
+    <!-- ML Prediction -->
+    <section class="result-section prediction-card">
+        <div class="section-kicker">MODEL OUTPUT</div>
+        <h2>Initial ML Prediction</h2>
+        <p class="prediction">{{ prediction }}</p>
+        <p class="result-item"><strong>Prediction Confidence:</strong> {{ "%.1f"|format(confidence) }}%</p>
+        <p class="result-item"><strong>Severity:</strong> <span class="severity">{{ severity }}</span></p>
+    </section>
+
+    <!-- Possible Cause -->
+    <section class="result-section">
+        <div class="section-kicker">DIAGNOSTIC INSIGHT</div>
+        <h2>Possible Cause</h2>
+        <p>{{ possible_cause }}</p>
+    </section>
+
+    <!-- Recommended Action -->
+    <section class="result-section action-card">
+        <div class="section-kicker">WHAT TO DO NEXT</div>
+        <h2>Recommended Action</h2>
+        <p>{{ recommended_action }}</p>
+    </section>
+
+    <!-- Repair Cost -->
+    <section class="result-section cost-card">
+        <div class="section-kicker">COST OVERVIEW</div>
+        <h2>Estimated Repair Cost</h2>
+        {% if cost_estimate %}
+            <p class="cost-value">LKR {{ "{:,.2f}".format(cost_estimate.total_cost) }}</p>
+            <small class="cost-disclaimer">Demonstration estimate based on synthetic sample data, not a real repair quotation. Confirm the price with a qualified repair centre.</small>
+        {% else %}
+            <p>Repair cost information is currently unavailable for this vehicle and category.</p>
+        {% endif %}
+    </section>
+
+    <!-- Follow-up Answers -->
+    <section class="result-section answers-card">
+        <div class="section-kicker">YOUR RESPONSES</div>
+        <h2>Your Follow-up Answers</h2>
+        {% for question in questions %}
+            <div class="result-item">
+                <strong>{{ loop.index }}. {{ question }}</strong>
+                <div class="answer">{{ answers[loop.index0] }}</div>
+            </div>
+        {% endfor %}
+    </section>
+
+    <!-- Refined AI Analysis -->
+    <section class="result-section ai-card">
+        <div class="section-kicker">AI-ASSISTED REVIEW</div>
+        <h2>Refined AI Analysis</h2>
+        <div class="ai-analysis">{{ ai_explanation_html | safe }}</div>
+    </section>
+
+    <div class="results-actions">
+        <form action="{{ url_for('download_report') }}" method="POST">
+            <input type="hidden" name="make" value="{{ make }}">
+            <input type="hidden" name="vehicle_model" value="{{ vehicle_model }}">
+            <input type="hidden" name="year" value="{{ year }}">
+            <input type="hidden" name="transmission_type" value="{{ transmission_type }}">
+            <input type="hidden" name="symptom" value="{{ symptom }}">
+            <input type="hidden" name="prediction" value="{{ prediction }}">
+            <input type="hidden" name="confidence" value="{{ confidence }}">
+            <input type="hidden" name="severity" value="{{ severity }}">
+            <input type="hidden" name="possible_cause" value="{{ possible_cause }}">
+            <input type="hidden" name="recommended_action" value="{{ recommended_action }}">
+            <input type="hidden" name="cost_estimate" value="{% if cost_estimate %}LKR {{ '{:,.2f}'.format(cost_estimate.total_cost) }}{% else %}Not available{% endif %}">
+            {% for question in questions %}
+                <input type="hidden" name="questions" value="{{ question }}">
+                <input type="hidden" name="answers" value="{{ answers[loop.index0] }}">
+            {% endfor %}
+            <input type="hidden" name="ai_explanation" value="{{ ai_explanation_html | striptags }}">
+            <button class="home-button" type="submit">Download PDF Report ↓</button>
+        </form>
+        <a class="home-button" href="{{ url_for('home') }}">Back to Home →</a>
+        <a class="home-button" href="{{ url_for('diagnosis') }}">New Diagnosis</a>
+    </div>
+</main>
+
+</body>
+</html>

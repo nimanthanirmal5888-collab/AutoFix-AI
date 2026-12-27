@@ -1,0 +1,87 @@
+{
+  "created_at_utc": "2026-12-21T12:52:37.357181+00:00",
+  "dataset_path": "D:\\AI Models\\AutoFix-AI\\dataset\\vehicle_problems.csv",
+  "records_used": 1500,
+  "categories": [
+    "Air Conditioning",
+    "Battery",
+    "Brake System",
+    "Clutch & Drivetrain",
+    "Cooling System",
+    "Electrical System",
+    "Engine",
+    "Exhaust & Emissions",
+    "Fuel System",
+    "Starting System",
+    "Steering System",
+    "Suspension System",
+    "Transmission & Gearbox",
+    "Wheels & Tyres"
+  ],
+  "category_counts": {
+    "Air Conditioning": 107,
+    "Battery": 108,
+    "Brake System": 107,
+    "Clutch & Drivetrain": 107,
+    "Cooling System": 107,
+    "Electrical System": 107,
+    "Engine": 108,
+    "Exhaust & Emissions": 107,
+    "Fuel System": 107,
+    "Starting System": 107,
+    "Steering System": 107,
+    "Suspension System": 107,
+    "Transmission & Gearbox": 107,
+    "Wheels & Tyres": 107
+  },
+  "unique_example_groups": 574,
+  "evaluation": "StratifiedGroupKFold; paraphrase groups are kept together",
+  "holdout_training_records": 1200,
+  "holdout_testing_records": 300,
+  "holdout_training_groups": 459,
+  "holdout_testing_groups": 115,
+  "holdout_group_overlap": 0,
+  "grouped_cv_comparison": {
+    "Word TF-IDF + Logistic Regression": {
+      "accuracy": 0.7685536011457914,
+      "precision_macro": 0.7919892005159249,
+      "recall_macro": 0.7691970121381886,
+      "f1_macro": 0.7623757279391314
+    },
+    "Word TF-IDF + Linear SVM": {
+      "accuracy": 0.7878311980529917,
+      "precision_macro": 0.8138645220614048,
+      "recall_macro": 0.7886647992530346,
+      "f1_macro": 0.782086682230118
+    },
+    "Word + Character TF-IDF + Logistic Regression": {
+      "accuracy": 0.7928147685718819,
+      "precision_macro": 0.814609343385837,
+      "recall_macro": 0.7925957049486462,
+      "f1_macro": 0.7890513186549815
+    },
+    "Word + Character TF-IDF + Linear SVM": {
+      "accuracy": 0.8244807406257791,
+      "precision_macro": 0.8496668410955905,
+      "recall_macro": 0.8244164332399627,
+      "f1_macro": 0.8230353569931911
+    },
+    "Word TF-IDF + Multinomial Naive Bayes": {
+      "accuracy": 0.7045059152525919,
+      "precision_macro": 0.7224019363658245,
+      "recall_macro": 0.7056956115779647,
+      "f1_macro": 0.6944239212925998
+    }
+  },
+  "selected_model": "Word + Character TF-IDF + Linear SVM",
+  "holdout_metrics": {
+    "accuracy": 0.8933333333333333,
+    "precision_macro": 0.9164527880117564,
+    "recall_macro": 0.8945578231292517,
+    "f1_macro": 0.8943955756677303
+  },
+  "saved_model": "D:\\AI Models\\AutoFix-AI\\model\\vehicle_model_1500_candidate.pkl",
+  "saved_feature_extractor": "D:\\AI Models\\AutoFix-AI\\model\\tfidf_vectorizer_1500_candidate.pkl",
+  "supports_predict_proba": true,
+  "data_limitations": "Most additional descriptions are synthetic paraphrases. These metrics measure performance on this dataset and do not establish real-world workshop diagnosis accuracy."
+}
