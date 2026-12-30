@@ -60,16 +60,16 @@ def create_database():
         existing_columns = {row[1] for row in cursor.fetchall()}
         if "transmission_type" not in existing_columns:
             cursor.execute("ALTER TABLE diagnosis_history ADD COLUMN transmission_type TEXT")
+        if "device_id" not in existing_columns:
+            cursor.execute("ALTER TABLE diagnosis_history ADD COLUMN device_id TEXT")
         conn.commit()
     finally:
         conn.close()
 
 
-def save_diagnosis(data):
-    """Save a diagnosis unless the same vehicle/symptom/category was saved
-    recently. Returns True when inserted, or False when a duplicate is skipped.
-    Existing history records are never deleted or modified.
-    """
+def save_diagnosis(data, device_id):
+    """Save a diagnosis for a specific browser."""
+
     make = _normalize_text(data.get("make"))
     model = _normalize_text(data.get("model"))
     year = _normalize_text(data.get("year"))
@@ -78,51 +78,45 @@ def save_diagnosis(data):
     transmission_type = _normalize_text(data.get("transmission_type"))
 
     conn = sqlite3.connect(DB_PATH, timeout=10)
+
     try:
         cursor = conn.cursor()
-
-        # Serialize check-and-insert so two fast submissions cannot both pass.
         cursor.execute("BEGIN IMMEDIATE")
 
         cursor.execute(f"""
-            SELECT vehicle_make, vehicle_model, vehicle_year,
-                   symptoms, predicted_problem, transmission_type
+            SELECT symptoms
             FROM diagnosis_history
-            WHERE created_at >= datetime('now', '-{DUPLICATE_WINDOW_MINUTES} minutes')
+            WHERE device_id = ?
+              AND created_at >= datetime('now', '-{DUPLICATE_WINDOW_MINUTES} minutes')
               AND lower(trim(coalesce(vehicle_make, ''))) = ?
               AND lower(trim(coalesce(vehicle_model, ''))) = ?
               AND trim(coalesce(vehicle_year, '')) = ?
               AND lower(trim(coalesce(predicted_problem, ''))) = ?
               AND lower(trim(coalesce(transmission_type, ''))) = ?
-        """, (make, model, year, prediction, transmission_type))
+        """, (
+            device_id, make, model, year, prediction, transmission_type
+        ))
 
-        recent_records = cursor.fetchall()
-        for existing in recent_records:
-            if _normalize_text(existing[3]) == symptoms:
+        for existing in cursor.fetchall():
+            if _normalize_text(existing[0]) == symptoms:
                 conn.rollback()
                 return False
 
         cursor.execute("""
             INSERT INTO diagnosis_history (
-                vehicle_make,
-                vehicle_model,
-                vehicle_year,
-                transmission_type,
-                symptoms,
-                predicted_problem,
-                confidence,
-                possible_cause,
-                recommended_action,
-                severity,
-                repair_cost,
+                vehicle_make, vehicle_model, vehicle_year,
+                transmission_type, device_id, symptoms,
+                predicted_problem, confidence, possible_cause,
+                recommended_action, severity, repair_cost,
                 ai_explanation
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             data["make"],
             data["model"],
             data["year"],
             data.get("transmission_type", "Not specified"),
+            device_id,
             data["symptoms"],
             data["prediction"],
             data["confidence"],
@@ -135,9 +129,11 @@ def save_diagnosis(data):
 
         conn.commit()
         return True
+
     except Exception:
         conn.rollback()
         raise
+
     finally:
         conn.close()
 

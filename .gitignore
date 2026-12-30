@@ -23,3 +23,11 @@ __pycache__/
 # System files
 .DS_Store
 Thumbs.db
+# Backup files
+*.before_device_id
+
+# User uploads
+static/uploads/
+
+# Additional virtual environments
+venv_new/

@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, send_file, redirect, url_for, flash, jsonify
+from flask import Flask, render_template, request, redirect, url_for, session
 from pdf_report import generate_pdf_report
 from database import create_database, save_diagnosis, get_user_profile, save_user_profile
 import markdown
@@ -30,8 +30,21 @@ def clean_text(text):
 
 # Initialize Flask
 app = Flask(__name__)
+with open("/home/NimanthaNirmal/.autofix_secret_key", "r") as key_file:
+    app.secret_key = key_file.read().strip()
+
+app.config["PERMANENT_SESSION_LIFETIME"] = 60 * 60 * 24 * 365
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SECURE"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024  # 3 MB profile-photo limit
 create_database()
+@app.before_request
+def ensure_device_id():
+    if "device_id" not in session:
+        session["device_id"] = str(uuid.uuid4())
+
+    session.permanent = True
 
 # Load calibrated Linear SVM model
 model = joblib.load("model/vehicle_model_3000_candidate.pkl")
@@ -116,21 +129,25 @@ def history():
     import sqlite3
 
     search_query = request.args.get("search", "").strip()
+    device_id = session["device_id"]
 
     conn = sqlite3.connect("autofix_history.db")
     conn.row_factory = sqlite3.Row
-
     cursor = conn.cursor()
 
     if search_query:
         cursor.execute("""
             SELECT * FROM diagnosis_history
-            WHERE vehicle_make LIKE ?
-            OR vehicle_model LIKE ?
-            OR predicted_problem LIKE ?
-            OR symptoms LIKE ?
+            WHERE device_id = ?
+            AND (
+                vehicle_make LIKE ?
+                OR vehicle_model LIKE ?
+                OR predicted_problem LIKE ?
+                OR symptoms LIKE ?
+            )
             ORDER BY created_at DESC
         """, (
+            device_id,
             f"%{search_query}%",
             f"%{search_query}%",
             f"%{search_query}%",
@@ -139,8 +156,9 @@ def history():
     else:
         cursor.execute("""
             SELECT * FROM diagnosis_history
+            WHERE device_id = ?
             ORDER BY created_at DESC
-        """)
+        """, (device_id,))
 
     history_records = cursor.fetchall()
     conn.close()
@@ -334,7 +352,7 @@ def submit_interactive_answers():
         "severity": severity,
         "repair_cost": cost_estimate["total_cost"] if cost_estimate else None,
         "ai_explanation": ai_explanation
-    })
+    }, session["device_id"])
 
     return render_template(
         "interactive_results.html",
